@@ -1,8 +1,13 @@
+import type { Metadata } from 'next';
 import { ArticleList } from '@/components/article-list';
 import { Shelf } from '@/components/shelf';
 import { Signal } from '@/components/signal';
 import { getPosts } from '@/lib/posts';
 import { site } from '@/site.config';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/', types: { 'application/rss+xml': '/rss.xml' } },
+};
 
 export default function Home() {
   const posts = getPosts();

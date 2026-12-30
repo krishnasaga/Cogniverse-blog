@@ -18,6 +18,9 @@ export const site = {
     { name: 'Ideas', theme: 'non-technical' },
   ],
 
+  /** The public address of the blog. Search engines and shared links are pointed here, wherever a copy is served from. */
+  home: 'https://cogniverse.one/blog',
+
   /** The address the site will live at, including any folder. Used for links and in the RSS feed, sitemap and share links. */
   url: (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, ''),
 
