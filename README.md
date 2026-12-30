@@ -53,6 +53,8 @@ To use a new React component in posts, add it to `mdx-components.tsx`.
 ## Publishing
 
 Every push to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/pages.yml`).
+It is built twice: once for the GitHub Pages address, and once into its `blog` folder for https://cogniverse.one/blog.
+The Cogniverse website on Netlify passes `/blog` through to that folder, so new posts appear there too, with nothing to deploy on Netlify.
 The repository's Settings > Pages > Source must be set to GitHub Actions. A custom domain set there is picked up on the next push.
 
 To host it somewhere else, build with the real address and upload `out`:

@@ -6,7 +6,7 @@ import { site } from '@/site.config';
 import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
+  metadataBase: new URL(site.home),
   title: { default: `${site.title}: ${site.tagline}`, template: `%s | ${site.title}` },
   description: site.intro,
   alternates: { types: { 'application/rss+xml': '/rss.xml' } },
