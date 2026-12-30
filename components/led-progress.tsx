@@ -6,7 +6,7 @@ const COLUMNS = 3;
 const WORDS_PER_ROW = 40;
 
 /**
- * Reading progress as a small vintage LED matrix. The panel is taller for longer posts, and its
+ * Reading progress as a small matrix of lights, like an old monochrome terminal. The panel is taller for longer posts, and its
  * LEDs light up from the top as the reader scrolls. Its look is in app/globals.css under "LED".
  * Place it inside a positioned element that wraps the post; `target` is the id of the post's text.
  */
@@ -44,7 +44,7 @@ export function LedProgress({ words, target }: { words: number; target: string }
     <div aria-hidden="true" className="led-rail">
       <div ref={panel} className="led-panel" style={{ '--rows': rows } as React.CSSProperties}>
         {Array.from({ length: rows * COLUMNS }, (_, i) => (
-          // Old LEDs never matched exactly, so each one glows a little differently
+          // Old displays were never even, so each light glows a little differently
           <i key={i} style={{ '--glow': 0.8 + ((i * 7) % 5) * 0.05 } as React.CSSProperties} />
         ))}
       </div>
