@@ -27,7 +27,10 @@ export function Footer() {
           )}
         </div>
       </section>
-      <footer className="wrap py-7 text-[15px] text-muted">{site.title}</footer>
+      <footer className="wrap flex flex-wrap justify-between gap-x-7 gap-y-2 py-7 text-[15px] text-muted">
+        <span>{site.name}. {site.tagline}.</span>
+        <a href={site.company} className="underline underline-offset-3 hover:text-ink">{new URL(site.company).host}</a>
+      </footer>
     </>
   );
 }

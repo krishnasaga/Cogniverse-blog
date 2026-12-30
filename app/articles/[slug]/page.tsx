@@ -28,15 +28,15 @@ export default async function Article({ params }: Props) {
   const { default: Body } = await import(`@/content/posts/${slug}.mdx`);
   const headings = getHeadings(slug);
   const others = posts.filter((p) => p.slug !== slug);
-  // Same topic first, then the newest of the rest
-  const next = [...others.filter((p) => p.topic === post.topic), ...others.filter((p) => p.topic !== post.topic)].slice(0, 2);
+  // Same section first, then the newest of the rest
+  const next = [...others.filter((p) => p.category === post.category), ...others.filter((p) => p.category !== post.category)].slice(0, 2);
 
   return (
     <article>
       <header className="bg-card">
         <div className="wrap flex flex-col items-start gap-7 py-9 sm:flex-row sm:items-center sm:gap-12 sm:py-16">
           <div className="min-w-0 sm:flex-[1_1_460px]">
-            <p className="text-[16px]"><Link href="/" className="underline underline-offset-3 hover:text-red">Articles</Link> / {post.topic}</p>
+            <p className="text-[16px]"><Link href="/" className="underline underline-offset-3 hover:text-red">Articles</Link> / {post.category}</p>
             <h1 className="mt-5 text-[clamp(42px,5.4vw,68px)] leading-[1.03] tracking-[-0.025em] text-balance">{post.title}</h1>
             <p className="mt-5 max-w-[30em] text-[21px] leading-[1.45]">{post.description}</p>
             <p className="mt-7 text-[16px]">{post.author}, <time dateTime={post.date}>{longDate(post.date)}</time></p>
@@ -62,7 +62,7 @@ export default async function Article({ params }: Props) {
           <div className="mt-6 grid gap-6 sm:grid-cols-2">
             {next.map((p) => (
               <Link key={p.slug} href={`/articles/${p.slug}/`} className="rounded-[14px] border border-line bg-card p-6 hover:border-ink">
-                <span className="text-[14px] font-semibold text-topic">{p.topic}</span>
+                <span className="text-[14px] font-semibold text-topic">{p.category}</span>
                 <span className="mt-2 block font-serif text-[25px] leading-[1.2] font-medium">{p.title}</span>
               </Link>
             ))}

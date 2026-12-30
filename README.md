@@ -1,6 +1,6 @@
-# Cogniverse Technical Blog
+# Cogniverse Blog
 
-A static blog built with Next.js, React, Tailwind CSS and MDX.
+Clarity for complex machines. A static blog built with Next.js, React, Tailwind CSS and MDX.
 
 ```bash
 npm install
@@ -18,8 +18,8 @@ Add a file to `content/posts`. Its name becomes the address: `my-post.mdx` is se
 title: My post
 description: One sentence for the card, the RSS feed and search results.
 date: 2026-12-30
-topic: Databases
-author: Sagar
+category: Engineering
+author: Your Name
 art: drawer
 ---
 
@@ -29,7 +29,8 @@ Write in Markdown. React components work too.
 ```
 
 Put quotes around a title or description that contains a colon.
-`art` is one of `drawer`, `watch`, `screen`, `cable`, `branch` or `layers`. A new `topic` gets its own filter button.
+`category` is `Engineering`, `Case studies`, `Culture` or `Ideas`. The list is in `site.config.ts`.
+`art` is one of `drawer`, `watch`, `screen`, `cable`, `branch`, `layers`, `talk`, `report`, `notebook`, `dial` or `bulb`.
 
 Optional settings:
 
@@ -40,10 +41,9 @@ Optional settings:
 Give a code block a caption with ```` ```sql title="Find the user" ````.
 To use a new React component in posts, add it to `mdx-components.tsx`.
 
-## Before launch
+## Still to do
 
 - Replace or delete the posts marked `sample: true`.
-- Replace the redrawn logo in `components/logo.tsx` and `app/icon.svg` with the original.
 - For email sign-up, set `newsletterAction` in `site.config.ts`. Until then the page offers RSS.
 
 ## Publishing

@@ -18,7 +18,7 @@ export default function Home() {
         </nav>
       </aside>
       <div className="min-w-0">
-        <h1 className="text-[clamp(46px,6vw,76px)] leading-[1.02] tracking-[-0.025em]">Articles</h1>
+        <h1 className="text-[clamp(46px,6vw,76px)] leading-[1.02] tracking-[-0.025em] text-balance">{site.tagline}</h1>
         <p className="mt-5 mb-14 max-w-[34em] text-[21px] leading-[1.45] text-muted">{site.intro}</p>
         {featured.length > 0 && <Shelf posts={featured} />}
         <ArticleList posts={posts} />

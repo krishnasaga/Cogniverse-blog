@@ -1,4 +1,3 @@
-/** Redrawn from a screenshot. Replace the paths with the original logo file before launch. */
 export function Logo({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="-4 -4 168 172" aria-hidden="true" className={className}>

@@ -2,29 +2,30 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { site } from '@/site.config';
 import type { Post } from '@/lib/posts';
 import { Art } from './art';
 import { CardStrip } from './card-strip';
 
-/** Newest posts, with a topic filter and search. Featured posts are on the shelf above until someone filters. */
+/** Newest posts, with a section filter and search. Featured posts are on the shelf above until someone filters. */
 export function ArticleList({ posts }: { posts: Post[] }) {
-  const [topic, setTopic] = useState('All');
+  const [category, setCategory] = useState('All');
   const [query, setQuery] = useState('');
   const words = query.trim().toLowerCase();
-  const everything = topic === 'All' && !words;
-  const topics = ['All', ...new Set(posts.map((p) => p.topic))].sort((a, b) => (a === 'All' ? -1 : b === 'All' ? 1 : a.localeCompare(b)));
+  const everything = category === 'All' && !words;
+  const categories = ['All', ...site.categories.filter((c) => posts.some((p) => p.category === c))];
   const shown = posts.filter((p) =>
-    everything ? !p.featured : (topic === 'All' || p.topic === topic) && `${p.title} ${p.description}`.toLowerCase().includes(words));
+    everything ? !p.featured : (category === 'All' || p.category === category) && `${p.title} ${p.description}`.toLowerCase().includes(words));
 
   return (
     <section id="latest" className="mt-22">
-      <h2 className="text-[42px] leading-[1.1] tracking-[-0.02em]">{topic === 'All' ? 'Latest articles' : topic}</h2>
+      <h2 className="text-[42px] leading-[1.1] tracking-[-0.02em]">{category === 'All' ? 'Latest articles' : category}</h2>
       <div className="mt-6 mb-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3.5">
-        <div role="group" aria-label="Filter by topic" className="flex flex-wrap gap-2">
-          {topics.map((t) => (
-            <button key={t} type="button" aria-pressed={t === topic} onClick={() => setTopic(t)}
+        <div role="group" aria-label="Filter by section" className="flex flex-wrap gap-2">
+          {categories.map((c) => (
+            <button key={c} type="button" aria-pressed={c === category} onClick={() => setCategory(c)}
               className="h-11 rounded-[10px] border border-edge px-4 text-[16px] hover:bg-card aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white">
-              {t}
+              {c}
             </button>
           ))}
         </div>
@@ -37,7 +38,7 @@ export function ArticleList({ posts }: { posts: Post[] }) {
           {shown.map((post, i) => <Card key={post.slug} post={post} big={everything && i === 0} />)}
         </div>
       ) : (
-        <p className="rounded-[14px] border border-line px-6 py-10 text-muted">No articles match. Try another word or topic.</p>
+        <p className="rounded-[14px] border border-line px-6 py-10 text-muted">No articles match. Try another word or section.</p>
       )}
     </section>
   );

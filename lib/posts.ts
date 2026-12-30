@@ -3,6 +3,7 @@ import path from 'node:path';
 import GithubSlugger from 'github-slugger';
 import matter from 'gray-matter';
 import { artNames, type ArtName } from '@/components/art';
+import { site } from '@/site.config';
 
 const DIR = path.join(process.cwd(), 'content/posts');
 
@@ -11,7 +12,7 @@ export type Post = {
   title: string;
   description: string;
   date: string; // YYYY-MM-DD
-  topic: string;
+  category: string;
   author: string;
   art: ArtName;
   /** Position on the featured shelf, from 1. Leave out for an ordinary post. */
@@ -34,16 +35,17 @@ function read(file: string): Post {
   } catch (e) {
     fail(`the block at the top could not be read. Text with a colon in it needs quotes. (${(e as Error).message})`);
   }
-  for (const key of ['title', 'description', 'date', 'topic', 'author'])
+  for (const key of ['title', 'description', 'date', 'category', 'author'])
     if (!data[key]) fail(`"${key}" is missing from the block at the top`);
   // YAML turns an unquoted 2026-12-18 into a Date
   const date = data.date instanceof Date ? data.date.toISOString().slice(0, 10) : String(data.date);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) fail(`"date" must look like 2026-12-18`);
+  if (!site.categories.includes(data.category)) fail(`"category" must be one of ${site.categories.join(', ')}`);
   const art = data.art ?? 'screen';
   if (!artNames.includes(art)) fail(`"art" must be one of ${artNames.join(', ')}`);
   return {
     slug, date, art,
-    title: data.title, description: data.description, topic: data.topic, author: data.author,
+    title: data.title, description: data.description, category: data.category, author: data.author,
     featured: data.featured, shortTitle: data.shortTitle ?? data.title,
     draft: Boolean(data.draft), sample: Boolean(data.sample),
   };

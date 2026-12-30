@@ -1,9 +1,14 @@
 export const site = {
   name: 'Cogniverse',
-  section: 'Technical Blog',
-  title: 'Cogniverse Technical Blog',
-  intro: 'Working notes on databases, distributed systems, the web and the tools in between.',
-  about: 'Sagar writes here about building software and what breaks along the way.',
+  section: 'Blog',
+  title: 'Cogniverse Blog',
+  tagline: 'Clarity for complex machines',
+  intro: 'Engineering, case studies, culture and ideas from the people at Cogniverse.',
+  about: 'Cogniverse writes here for the people who build complex systems and the people who depend on them.',
+  company: 'https://cogniverse.one',
+
+  /** The blog's sections, in the order readers see them. Every post belongs to one. */
+  categories: ['Engineering', 'Case studies', 'Culture', 'Ideas'],
 
   /** The address the site will live at, including any folder. Used for links and in the RSS feed, sitemap and share links. */
   url: (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, ''),
