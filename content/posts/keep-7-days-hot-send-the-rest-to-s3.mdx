@@ -1,0 +1,273 @@
+---
+title: 'Keep 7 days hot, send the rest to S3: tiered storage in ClickHouse'
+description: Keep the last week of a table on local disk, let older data move to a bucket, and query both as one table.
+date: 2026-12-30
+category: Engineering
+author: Cogniverse
+art: layers
+---
+
+Most log queries ask about today or yesterday. Most log storage is spent on everything before that. If all of it sits on fast local disk, you pay fast-disk prices for data that hardly anyone reads.
+
+ClickHouse can split the two for you. In this tutorial, we’ll keep the last 7 days of a table on local disk and let ClickHouse move older data to an S3 bucket. The table keeps its name and your queries don’t change. When a query asks for older dates, ClickHouse fetches what it needs from S3.
+
+This guide is for self-hosted ClickHouse. ClickHouse Cloud users [don’t need to move old data around](https://clickhouse.com/docs/guides/developer/ttl) themselves.
+
+## How it works
+
+<TieringDiagram />
+
+Three pieces do the work:
+
+- **A disk** is a place ClickHouse can store data. It can be a local folder or an S3 bucket.
+- **A storage policy** groups disks into ordered volumes. Ours has a `hot` volume and a `cold` one.
+- **A TTL rule** on the table says when data should move from one volume to the other.
+
+A MergeTree table is stored as many separate chunks called data parts. Each part can live on a different disk, which is how one table can span local storage and S3.
+
+## Step 1: Add S3 as a disk
+
+Create a bucket that only ClickHouse uses. Then add this file on the server as `/etc/clickhouse-server/config.d/storage.xml`:
+
+```xml
+<clickhouse>
+  <storage_configuration>
+    <disks>
+      <s3_cold>
+        <type>s3</type>
+        <endpoint>https://my-clickhouse-cold.s3.us-east-1.amazonaws.com/logs/</endpoint>
+        <use_environment_credentials>true</use_environment_credentials>
+      </s3_cold>
+      <s3_cold_cached>
+        <type>cache</type>
+        <disk>s3_cold</disk>
+        <path>s3_cold_cache/</path>
+        <max_size>10Gi</max_size>
+      </s3_cold_cached>
+    </disks>
+    <policies>
+      <hot_cold>
+        <volumes>
+          <hot>
+            <disk>default</disk>
+          </hot>
+          <cold>
+            <disk>s3_cold_cached</disk>
+          </cold>
+        </volumes>
+        <move_factor>0.1</move_factor>
+      </hot_cold>
+    </policies>
+  </storage_configuration>
+</clickhouse>
+```
+
+Replace the bucket name, region and path with your own. `use_environment_credentials` lets ClickHouse pick up an IAM role, so you don’t have to put keys in the file. That role needs to list the bucket, and to read, write and delete objects in it.
+
+The second disk, `s3_cold_cached`, wraps the first one with a local cache. Old data that was read recently can then be served from local disk.
+
+Restart ClickHouse and check that the policy is there:
+
+```sql
+SELECT volume_name, volume_priority, disks
+FROM system.storage_policies
+WHERE policy_name = 'hot_cold';
+```
+
+```text
+┌─volume_name─┬─volume_priority─┬─disks──────────────┐
+│ hot         │               1 │ ['default']        │
+│ cold        │               2 │ ['s3_cold_cached'] │
+└─────────────┴─────────────────┴────────────────────┘
+```
+
+## Step 2: Create the table with a 7-day rule
+
+```sql
+CREATE TABLE app_logs
+(
+    event_time DateTime,
+    service LowCardinality(String),
+    level LowCardinality(String),
+    message String
+)
+ENGINE = MergeTree
+PARTITION BY toDate(event_time)
+ORDER BY (service, event_time)
+TTL event_time + INTERVAL 7 DAY TO VOLUME 'cold'
+SETTINGS storage_policy = 'hot_cold';
+```
+
+The last three lines matter most:
+
+- `PARTITION BY toDate(event_time)` keeps each day in its own parts, so a day can move as soon as it is old enough.
+- `TTL ... TO VOLUME 'cold'` moves data after 7 days. It doesn’t delete anything.
+- `storage_policy` connects the table to the two volumes from Step 1.
+
+## Step 3: Load data and watch it move
+
+Insert 2 million sample rows spread over the last 20 days:
+
+```sql
+INSERT INTO app_logs
+SELECT
+    now() - toIntervalSecond(number * 864 / 1000),
+    ['api', 'auth', 'billing', 'search'][1 + rand(1) % 4],
+    ['INFO', 'INFO', 'INFO', 'WARN', 'ERROR'][1 + rand(2) % 5],
+    concat('request ', toString(generateUUIDv4()), ' finished')
+FROM numbers(2000000);
+```
+
+Now ask ClickHouse where each row is stored. The `_disk_name` virtual column makes this easy:
+
+```sql
+SELECT _disk_name, count(), min(event_time), max(event_time)
+FROM app_logs
+GROUP BY _disk_name;
+```
+
+```text
+┌─_disk_name─────┬─count()─┬─────min(event_time)─┬─────max(event_time)─┐
+│ default        │  739432 │ 2026-12-23 00:00:00 │ 2026-12-30 09:27:48 │
+│ s3_cold_cached │ 1260568 │ 2026-12-10 09:27:49 │ 2026-12-22 23:59:59 │
+└────────────────┴─────────┴─────────────────────┴─────────────────────┘
+```
+
+The older rows are already in S3. By default, a part that has already passed its TTL goes to the cold volume when it is inserted. Newer parts stay local and are moved in the background once they expire.
+
+To see individual parts, look at `system.parts`:
+
+```sql
+SELECT partition, disk_name, sum(rows) AS row_count
+FROM system.parts
+WHERE table = 'app_logs' AND active
+GROUP BY partition, disk_name
+ORDER BY partition;
+```
+
+## Step 4: Query across both tiers
+
+This query needs only recent data:
+
+```sql
+SELECT service, count()
+FROM app_logs
+WHERE level = 'ERROR'
+  AND event_time >= now() - INTERVAL 2 DAY
+GROUP BY service;
+```
+
+To look at an older period, change only the dates:
+
+```sql
+SELECT service, count()
+FROM app_logs
+WHERE level = 'ERROR'
+  AND event_time >= today() - 14
+  AND event_time < today() - 12
+GROUP BY service;
+```
+
+ClickHouse uses the date filter to skip parts that can’t match, then reads the rest from wherever they are. I counted the S3 read requests on a test server running ClickHouse 26.12 against a local S3 emulator:
+
+| Query | Rows read | S3 read requests |
+| --- | --- | --- |
+| Last 2 days | 231,240 | 0 |
+| Two older days, first run | 200,000 | 4 |
+| Same two older days, second run | 200,000 | 0 (served from cache) |
+| No date filter | 2,000,000 | 28 |
+
+Your counts will depend on your data, but the pattern is the useful part. Recent queries never touch S3, and a query with no date filter reads from every cold day.
+
+You can check your own queries in the query log:
+
+```sql
+SYSTEM FLUSH LOGS;
+
+SELECT query, read_rows, ProfileEvents['S3GetObject'] AS s3_reads
+FROM system.query_log
+WHERE type = 'QueryFinish'
+ORDER BY event_time DESC
+LIMIT 5;
+```
+
+## Gotchas to know before production
+
+### Seven days is a minimum, not an exact cutoff
+
+ClickHouse moves whole parts, and only when [every row in the part](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree) has passed the TTL. With daily partitions, a day moves once its newest row is 7 days old. You will usually have a little over 7 days on local disk.
+
+Without partitions, old and new rows can share a part. In my test, one part holding 14 days of data stayed on local disk because its newest rows were still fresh.
+
+Daily partitions suit this example, but don’t go finer than you need. The ClickHouse docs warn against overly granular partitioning.
+
+### A full local disk can trigger moves early
+
+`move_factor` is a second trigger. With a value of `0.1`, ClickHouse starts moving parts to the next volume when free space on the hot volume drops below 10%. This can send data to S3 before it is 7 days old, so size your local disk with room to spare.
+
+### An existing table needs a compatible policy
+
+You can’t switch an existing table to `hot_cold` if it uses the built-in `default` policy. ClickHouse rejects the change:
+
+```text
+New storage policy `hot_cold` shall contain volumes of the old storage policy `default`.
+```
+
+The fix is a policy whose first volume is also named `default`. Add this one inside `<policies>`:
+
+```xml
+<default_then_cold>
+  <volumes>
+    <default>
+      <disk>default</disk>
+    </default>
+    <cold>
+      <disk>s3_cold_cached</disk>
+    </cold>
+  </volumes>
+  <move_factor>0.1</move_factor>
+</default_then_cold>
+```
+
+Then update the table:
+
+```sql
+ALTER TABLE my_logs MODIFY SETTING storage_policy = 'default_then_cold';
+ALTER TABLE my_logs MODIFY TTL event_time + INTERVAL 7 DAY TO VOLUME 'cold';
+```
+
+By default, the second command also applies the rule to data already in the table. On a large table, that can start a lot of uploads, so run it at a quiet time.
+
+### The bucket is live storage, not a backup
+
+The objects in S3 are part of your table. By default, ClickHouse also keeps the metadata that maps table files to those objects on the server’s local disk, so the bucket can’t be read as a table on its own. Keep these rules in mind:
+
+- Don’t add S3 lifecycle rules that [expire objects under the disk’s path](https://clickhouse.com/docs/integrations/s3), and don’t delete them by hand.
+- Do add a lifecycle rule that aborts incomplete multipart uploads after a few days.
+- Leave bucket versioning off. With versioning on, data that ClickHouse deletes stays in the bucket and you keep paying for it.
+- Use the `BACKUP` command to keep a real backup in a separate location.
+
+### Moving is not deleting
+
+The 7-day rule keeps old data forever. If you also want a retention limit, use both rules together:
+
+```sql
+ALTER TABLE app_logs MODIFY TTL
+    event_time + INTERVAL 7 DAY TO VOLUME 'cold',
+    event_time + INTERVAL 90 DAY DELETE;
+```
+
+`MODIFY TTL` replaces the table’s whole TTL, so include the 7-day rule every time you change it.
+
+## Wrapping up
+
+One config file and one TTL line give you fast local storage for recent data and S3 for the rest, behind a single table. Start with a test table, check `_disk_name` to confirm that data moves, and look at `S3GetObject` in the query log before you point a dashboard at old dates.
+
+The habit that matters most afterwards is simple: always filter by date.
+
+## Further reading
+
+- [MergeTree table engine](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree)
+- [Manage data with TTL](https://clickhouse.com/docs/guides/developer/ttl)
+- [External disks for storing data](https://clickhouse.com/docs/operations/storing-data)
+- [Integrating S3 with ClickHouse](https://clickhouse.com/docs/integrations/s3)
