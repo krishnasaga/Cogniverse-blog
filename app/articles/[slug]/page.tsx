@@ -1,0 +1,74 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Art } from '@/components/art';
+import { longDate } from '@/lib/date';
+import { getHeadings, getPosts } from '@/lib/posts';
+
+type Props = { params: Promise<{ slug: string }> };
+
+export const dynamicParams = false;
+export const generateStaticParams = () => getPosts().map(({ slug }) => ({ slug }));
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const post = getPosts().find((p) => p.slug === slug)!;
+  const url = `/articles/${slug}/`;
+  return {
+    title: post.title,
+    description: post.description,
+    alternates: { canonical: url },
+    openGraph: { type: 'article', url, title: post.title, description: post.description, publishedTime: post.date, authors: [post.author] },
+  };
+}
+
+export default async function Article({ params }: Props) {
+  const { slug } = await params;
+  const posts = getPosts();
+  const post = posts.find((p) => p.slug === slug)!;
+  const { default: Body } = await import(`@/content/posts/${slug}.mdx`);
+  const headings = getHeadings(slug);
+  const others = posts.filter((p) => p.slug !== slug);
+  // Same topic first, then the newest of the rest
+  const next = [...others.filter((p) => p.topic === post.topic), ...others.filter((p) => p.topic !== post.topic)].slice(0, 2);
+
+  return (
+    <article>
+      <header className="bg-card">
+        <div className="wrap flex flex-col items-start gap-7 py-9 sm:flex-row sm:items-center sm:gap-12 sm:py-16">
+          <div className="min-w-0 sm:flex-[1_1_460px]">
+            <p className="text-[16px]"><Link href="/" className="underline underline-offset-3 hover:text-red">Articles</Link> / {post.topic}</p>
+            <h1 className="mt-5 text-[clamp(42px,5.4vw,68px)] leading-[1.03] tracking-[-0.025em] text-balance">{post.title}</h1>
+            <p className="mt-5 max-w-[30em] text-[21px] leading-[1.45]">{post.description}</p>
+            <p className="mt-7 text-[16px]">{post.author}, <time dateTime={post.date}>{longDate(post.date)}</time></p>
+            {post.sample && <p className="mt-2 text-[15px] text-muted">Sample post, to be replaced</p>}
+          </div>
+          <Art name={post.art} className="w-[210px] sm:w-[380px] sm:min-w-0 sm:shrink" />
+        </div>
+      </header>
+      <div className="wrap grid items-start gap-10 pt-16 pb-22 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-22">
+        {headings.length > 1 ? (
+          <nav aria-label="In this article" className="text-[16px] lg:sticky lg:top-8">
+            <p className="mb-2 border-b border-line pb-3 font-semibold">In this article</p>
+            {headings.map((h) => (
+              <a key={h.id} href={`#${h.id}`} className="block py-2 leading-[1.35] text-muted hover:text-ink hover:underline">{h.text}</a>
+            ))}
+          </nav>
+        ) : <div className="hidden lg:block" />}
+        <div className="prose"><Body /></div>
+      </div>
+      {next.length > 0 && (
+        <aside className="wrap pb-22">
+          <h2 className="text-[32px] leading-[1.15] tracking-[-0.015em]">Read next</h2>
+          <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            {next.map((p) => (
+              <Link key={p.slug} href={`/articles/${p.slug}/`} className="rounded-[14px] border border-line bg-card p-6 hover:border-ink">
+                <span className="text-[14px] font-semibold text-topic">{p.topic}</span>
+                <span className="mt-2 block font-serif text-[25px] leading-[1.2] font-medium">{p.title}</span>
+              </Link>
+            ))}
+          </div>
+        </aside>
+      )}
+    </article>
+  );
+}

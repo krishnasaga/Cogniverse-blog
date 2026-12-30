@@ -1,0 +1,51 @@
+# Cogniverse Technical Blog
+
+A static blog built with Next.js, React, Tailwind CSS and MDX.
+
+```bash
+npm install
+npm run dev      # http://localhost:3000, reloads as you write
+npm run build    # writes the finished site to ./out
+npm run preview  # serves ./out
+```
+
+## Write a post
+
+Add a file to `content/posts`. Its name becomes the address: `my-post.mdx` is served at `/articles/my-post/`.
+
+```mdx
+---
+title: My post
+description: One sentence for the card, the RSS feed and search results.
+date: 2026-12-30
+topic: Databases
+author: Sagar
+art: drawer
+---
+
+Write in Markdown. React components work too.
+
+<Callout>Something worth stopping for.</Callout>
+```
+
+Put quotes around a title or description that contains a colon.
+`art` is one of `drawer`, `watch`, `screen`, `cable`, `branch` or `layers`. A new `topic` gets its own filter button.
+
+Optional settings:
+
+- `featured: 1` puts the post on the shelf at the top, in that position. `shortTitle` sets the text on its spine.
+- `draft: true` shows the post in `npm run dev` and leaves it out of the build.
+- `sample: true` marks a post as a placeholder.
+
+Give a code block a caption with ```` ```sql title="Find the user" ````.
+To use a new React component in posts, add it to `mdx-components.tsx`.
+
+## Before launch
+
+- Replace or delete the posts marked `sample: true`.
+- Replace the redrawn logo in `components/logo.tsx` and `app/icon.svg` with the original.
+- Build with the real address, which the RSS feed, sitemap and share links use:
+  `NEXT_PUBLIC_SITE_URL=https://your-address npm run build`
+- For email sign-up, set `newsletterAction` in `site.config.ts`. Until then the page offers RSS.
+
+`out` works on any static host, at the root of a domain. Colours and fonts are in `app/globals.css`.

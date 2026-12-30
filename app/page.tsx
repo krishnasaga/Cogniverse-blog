@@ -1,0 +1,28 @@
+import { ArticleList } from '@/components/article-list';
+import { Shelf } from '@/components/shelf';
+import { getPosts } from '@/lib/posts';
+import { site } from '@/site.config';
+
+export default function Home() {
+  const posts = getPosts();
+  const featured = posts.filter((p) => p.featured).sort((a, b) => a.featured! - b.featured!);
+  const jump = 'py-2 font-serif text-[18px] hover:underline';
+  return (
+    <div className="wrap grid items-start gap-10 pt-16 pb-24 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-22">
+      <aside className="text-[16px]">
+        <p id="about" className="text-muted">{site.about}</p>
+        <nav aria-label="On this page" className="mt-8 hidden flex-col border-t border-line pt-3 lg:flex">
+          {featured.length > 0 && <a href="#start" className={jump}>Start here</a>}
+          <a href="#latest" className={jump}>Latest articles</a>
+          <a href="#follow" className={jump}>Follow</a>
+        </nav>
+      </aside>
+      <div className="min-w-0">
+        <h1 className="text-[clamp(46px,6vw,76px)] leading-[1.02] tracking-[-0.025em]">Articles</h1>
+        <p className="mt-5 mb-14 max-w-[34em] text-[21px] leading-[1.45] text-muted">{site.intro}</p>
+        {featured.length > 0 && <Shelf posts={featured} />}
+        <ArticleList posts={posts} />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,23 @@
+---
+title: Small commits, honest history
+description: Splitting work so a reviewer can follow the argument.
+date: 2026-12-23
+topic: Tooling
+author: Sagar
+art: branch
+sample: true
+---
+
+A commit is a claim that one change makes sense by itself. Reviewers can check a claim. They can only skim a pile.
+
+## One reason per commit
+
+Rename in one commit and change behaviour in the next. The rename becomes quick to approve, and the behaviour change is no longer hidden inside it.
+
+```bash title="Stage part of a file"
+git add --patch
+```
+
+## Write down the why
+
+The diff already shows what changed. Use the message for the reason, and for the option you turned down.

@@ -1,0 +1,75 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import GithubSlugger from 'github-slugger';
+import matter from 'gray-matter';
+import { artNames, type ArtName } from '@/components/art';
+
+const DIR = path.join(process.cwd(), 'content/posts');
+
+export type Post = {
+  slug: string;
+  title: string;
+  description: string;
+  date: string; // YYYY-MM-DD
+  topic: string;
+  author: string;
+  art: ArtName;
+  /** Position on the featured shelf, from 1. Leave out for an ordinary post. */
+  featured?: number;
+  /** Shorter title for the shelf's spine. */
+  shortTitle: string;
+  draft: boolean;
+  sample: boolean;
+};
+export type Heading = { id: string; text: string };
+
+function read(file: string): Post {
+  const slug = file.replace(/\.mdx$/, '');
+  const fail = (why: string): never => {
+    throw new Error(`content/posts/${file}: ${why}`);
+  };
+  let data: Record<string, any> = {};
+  try {
+    data = matter(fs.readFileSync(path.join(DIR, file), 'utf8'), {}).data;
+  } catch (e) {
+    fail(`the block at the top could not be read. Text with a colon in it needs quotes. (${(e as Error).message})`);
+  }
+  for (const key of ['title', 'description', 'date', 'topic', 'author'])
+    if (!data[key]) fail(`"${key}" is missing from the block at the top`);
+  // YAML turns an unquoted 2026-12-18 into a Date
+  const date = data.date instanceof Date ? data.date.toISOString().slice(0, 10) : String(data.date);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) fail(`"date" must look like 2026-12-18`);
+  const art = data.art ?? 'screen';
+  if (!artNames.includes(art)) fail(`"art" must be one of ${artNames.join(', ')}`);
+  return {
+    slug, date, art,
+    title: data.title, description: data.description, topic: data.topic, author: data.author,
+    featured: data.featured, shortTitle: data.shortTitle ?? data.title,
+    draft: Boolean(data.draft), sample: Boolean(data.sample),
+  };
+}
+
+/** Every post, newest first. Drafts show in `npm run dev` only. */
+export function getPosts(): Post[] {
+  return fs.readdirSync(DIR)
+    .filter((f) => f.endsWith('.mdx'))
+    .map(read)
+    .filter((p) => !p.draft || process.env.NODE_ENV === 'development')
+    .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+}
+
+/** The "## " headings of a post, with the ids that rehype-slug gives them. */
+export function getHeadings(slug: string): Heading[] {
+  const { content } = matter(fs.readFileSync(path.join(DIR, `${slug}.mdx`), 'utf8'));
+  const slugger = new GithubSlugger();
+  return content
+    .replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '')
+    .split('\n')
+    .flatMap((line) => {
+      const m = /^(#{1,6})\s+(.+?)\s*#*$/.exec(line);
+      if (!m) return [];
+      const text = m[2].replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '');
+      const id = slugger.slug(text); // every level counts towards duplicate ids
+      return m[1].length === 2 ? [{ id, text }] : [];
+    });
+}

@@ -1,0 +1,23 @@
+---
+title: Reading a flame graph
+description: Width is time. Almost everything else is decoration.
+date: 2026-11-13
+topic: Tooling
+author: Sagar
+art: screen
+sample: true
+---
+
+A flame graph turns thousands of stack samples into one picture. Most of what looks important in it is not.
+
+## Look for width
+
+Each box is a function, and its width is the share of samples it appeared in. Wide boxes are where the time goes.
+
+## Ignore the order
+
+In the usual layout, boxes are sorted by name from left to right. That direction is not a timeline.
+
+## Start at the open edge
+
+A wide box with nothing stacked on it was itself on the processor. That is often the best place to begin.
