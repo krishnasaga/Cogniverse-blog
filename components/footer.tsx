@@ -2,7 +2,7 @@ import { site } from '@/site.config';
 
 export function Footer() {
   const form = Boolean(site.newsletterAction);
-  const button = 'flex h-12 items-center justify-center rounded-[10px] bg-ink px-5 text-[16px] font-semibold text-white hover:bg-black';
+  const button = 'flex h-12 items-center justify-center rounded-[10px] bg-brand px-5 text-[16px] font-semibold text-white hover:bg-brand-deep';
   return (
     <>
       <section id="follow" className="bg-red text-white">

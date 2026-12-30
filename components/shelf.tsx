@@ -23,7 +23,7 @@ export function Shelf({ posts }: { posts: Post[] }) {
                 <p className="mt-3.5 text-muted">{post.description}</p>
                 <Author name={post.author} className="mt-3.5 mb-6" />
                 <Link href={`/articles/${post.slug}/`} aria-label={`Read article: ${post.title}`}
-                  className="rounded-[10px] bg-heading px-5 py-[11px] text-[16px] font-semibold text-white hover:bg-red sm:mt-auto">
+                  className="rounded-[10px] bg-brand px-5 py-[11px] text-[16px] font-semibold text-white hover:bg-brand-deep sm:mt-auto">
                   Read article
                 </Link>
               </div>
