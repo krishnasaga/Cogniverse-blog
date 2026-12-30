@@ -26,7 +26,7 @@ export function ArticleList({ posts }: { posts: Post[] }) {
         <div role="group" aria-label="Filter by section" className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <button key={c} type="button" aria-pressed={c === category} onClick={() => setCategory(c)}
-              className="h-11 rounded-[10px] border border-edge px-4 text-[16px] hover:bg-card aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white">
+              className="h-11 rounded-[10px] border border-edge px-4 text-[16px] hover:bg-card aria-pressed:border-heading aria-pressed:bg-heading aria-pressed:text-white">
               {c}
             </button>
           ))}
