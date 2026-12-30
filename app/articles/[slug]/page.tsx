@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Art } from '@/components/art';
+import { Author } from '@/components/author';
 import { longDate } from '@/lib/date';
 import { themeOf } from '@/lib/theme';
 import { getHeadings, getPosts } from '@/lib/posts';
@@ -40,7 +41,10 @@ export default async function Article({ params }: Props) {
             <p className="text-[16px]"><Link href="/" className="underline underline-offset-3 hover:text-red">Articles</Link> / {post.category}</p>
             <h1 className="mt-5 text-[clamp(42px,5.4vw,68px)] leading-[1.03] tracking-[-0.025em] text-balance">{post.title}</h1>
             <p className="mt-5 max-w-[30em] text-[21px] leading-[1.45]">{post.description}</p>
-            <p className="mt-7 text-[16px]">{post.author}, <time dateTime={post.date}>{longDate(post.date)}</time></p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted">
+              <Author name={post.author} className="text-[14px]" />
+              <time dateTime={post.date}>{longDate(post.date)}</time>
+            </div>
             {post.sample && <p className="mt-2 text-[15px] text-muted">Sample post, to be replaced</p>}
           </div>
           <Art name={post.art} className="w-[210px] sm:w-[380px] sm:min-w-0 sm:shrink" />

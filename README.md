@@ -29,6 +29,7 @@ Write in Markdown. React components work too.
 ```
 
 Put quotes around a title or description that contains a colon.
+`author` shows in small type on the card and the post. Leave it out for posts by Cogniverse.
 `category` is `Engineering`, `Case studies`, `Culture` or `Ideas`. The list is in `site.config.ts`.
 The category also sets the colour in the post's drawing: blue for Engineering, orange for Case studies, green for Culture and Ideas.
 `art` is one of `drawer`, `watch`, `screen`, `cable`, `branch`, `layers`, `talk`, `report`, `notebook`, `dial` or `bulb`.

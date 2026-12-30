@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { site } from '@/site.config';
 import type { Post } from '@/lib/posts';
 import { Art } from './art';
+import { Author } from './author';
 import { CardStrip } from './card-strip';
 import { themeOf } from '@/lib/theme';
 
@@ -53,6 +54,7 @@ function Card({ post, big }: { post: Post; big: boolean }) {
         <div className="min-w-0 flex-1">
           <h3 className={`text-balance tracking-[-0.01em] ${big ? 'text-[28px] leading-[1.1] sm:text-[36px]' : 'text-[24px] leading-[1.15]'}`}>{post.title}</h3>
           <p className="mt-2.5 text-[16px] leading-normal text-muted">{post.description}</p>
+          <Author name={post.author} className="mt-3" />
         </div>
         <Art name={post.art} className={`self-end ${big ? 'w-[150px] sm:w-[230px]' : 'w-[120px]'}`} />
       </div>

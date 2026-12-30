@@ -35,7 +35,7 @@ function read(file: string): Post {
   } catch (e) {
     fail(`the block at the top could not be read. Text with a colon in it needs quotes. (${(e as Error).message})`);
   }
-  for (const key of ['title', 'description', 'date', 'category', 'author'])
+  for (const key of ['title', 'description', 'date', 'category'])
     if (!data[key]) fail(`"${key}" is missing from the block at the top`);
   // YAML turns an unquoted 2026-12-18 into a Date
   const date = data.date instanceof Date ? data.date.toISOString().slice(0, 10) : String(data.date);
@@ -46,7 +46,7 @@ function read(file: string): Post {
   if (!artNames.includes(art)) fail(`"art" must be one of ${artNames.join(', ')}`);
   return {
     slug, date, art,
-    title: data.title, description: data.description, category: data.category, author: data.author,
+    title: data.title, description: data.description, category: data.category, author: data.author ?? site.name,
     featured: data.featured, shortTitle: data.shortTitle ?? data.title,
     draft: Boolean(data.draft), sample: Boolean(data.sample),
   };
