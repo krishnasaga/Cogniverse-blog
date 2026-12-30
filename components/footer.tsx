@@ -8,7 +8,7 @@ export function Footer() {
       <section id="follow" className="bg-red text-white">
         <div className="wrap flex flex-wrap items-center justify-between gap-x-16 gap-y-8 py-16">
           <div className="min-w-0 flex-[1_1_320px]">
-            <h2 className="text-white text-[36px] leading-[1.1] tracking-[-0.015em]">{form ? 'New articles by email' : 'Follow new articles'}</h2>
+            <h2 className="text-[36px] leading-[1.1] tracking-[-0.015em]">{form ? 'New articles by email' : 'Follow new articles'}</h2>
             <p className="mt-2.5 text-[#fde8e1]">
               {form ? 'One message when something is published, and nothing else.' : 'Add the RSS feed to your reader and new articles show up there.'}
             </p>

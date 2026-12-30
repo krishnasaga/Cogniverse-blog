@@ -14,7 +14,7 @@
   --color-edge: #8f8d8e;
   --color-card: #f5f4f5;
   --color-orange: #f15e27;
-  --color-heading: #d2450e; /* the orange, a little deeper so that headings stay readable on tinted pages */
+  --color-heading: #d2450e; /* side headings inside posts: the orange, a little deeper so that it is easy to read */
   --color-red: #ba2207;
   --color-coal: #2b2b2b;
   --color-brand: #294d78; /* Rain-cloud blue, for the logo only */
@@ -34,7 +34,7 @@
 @layer base {
   html { scroll-padding-top: 2rem; }
   body { @apply bg-white font-sans text-[17px] leading-[1.55] text-ink antialiased; }
-  h1, h2, h3 { @apply font-serif font-medium text-heading; }
+  h1, h2, h3 { @apply font-serif font-medium; }
   p { text-wrap: pretty; }
   button { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-red); outline-offset: 3px; }
@@ -51,6 +51,7 @@
 @layer components {
   .prose { @apply max-w-[700px] min-w-0 text-[18px] leading-[1.65]; }
   .prose > * + * { margin-top: 22px; }
+  .prose h2, .prose h3 { @apply text-heading; }
   .prose h2 { @apply mt-14 text-[32px] leading-[1.15] tracking-[-0.015em]; }
   .prose h3 { @apply mt-9 text-[24px] leading-[1.2]; }
   .prose h2 + *, .prose h3 + * { margin-top: 16px; }
