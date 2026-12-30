@@ -1,5 +1,6 @@
 import { ArticleList } from '@/components/article-list';
 import { Shelf } from '@/components/shelf';
+import { Signal } from '@/components/signal';
 import { getPosts } from '@/lib/posts';
 import { site } from '@/site.config';
 
@@ -18,7 +19,10 @@ export default function Home() {
         </nav>
       </aside>
       <div className="min-w-0">
-        <h1 className="text-[clamp(46px,6vw,76px)] leading-[1.02] tracking-[-0.025em] text-balance">{site.tagline}</h1>
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+          <h1 className="text-[clamp(46px,6vw,76px)] leading-[1.02] tracking-[-0.025em] text-balance">{site.tagline}</h1>
+          <Signal className="w-32 shrink-0 sm:w-44 lg:w-36 xl:w-50" />
+        </div>
         <p className="mt-5 mb-14 max-w-[34em] text-[21px] leading-[1.45] text-muted">{site.intro}</p>
         {featured.length > 0 && <Shelf posts={featured} />}
         <ArticleList posts={posts} />
