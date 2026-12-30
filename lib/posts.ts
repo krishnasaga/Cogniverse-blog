@@ -40,7 +40,8 @@ function read(file: string): Post {
   // YAML turns an unquoted 2026-12-18 into a Date
   const date = data.date instanceof Date ? data.date.toISOString().slice(0, 10) : String(data.date);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) fail(`"date" must look like 2026-12-18`);
-  if (!site.categories.includes(data.category)) fail(`"category" must be one of ${site.categories.join(', ')}`);
+  const names = site.categories.map((c) => c.name);
+  if (!names.includes(data.category)) fail(`"category" must be one of ${names.join(', ')}`);
   const art = data.art ?? 'screen';
   if (!artNames.includes(art)) fail(`"art" must be one of ${artNames.join(', ')}`);
   return {

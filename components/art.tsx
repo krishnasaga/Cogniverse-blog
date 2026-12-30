@@ -48,11 +48,11 @@ const ART = {
 export type ArtName = keyof typeof ART;
 export const artNames = Object.keys(ART) as ArtName[];
 
-/** A line drawing over one orange shape. Add drawings to ART on a 160 by 130 grid. */
+/** A line drawing over one shape in the theme's colour. Add drawings to ART on a 160 by 130 grid. */
 export function Art({ name, className = '' }: { name: ArtName; className?: string }) {
   return (
     <svg viewBox="0 0 160 130" aria-hidden="true" className={`block h-auto ${className}`}>
-      <path d={ART[name].shape} className="fill-ember" />
+      <path d={ART[name].shape} className="fill-shape" />
       <path d={ART[name].line} className="fill-none stroke-ink stroke-[3.6]" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

@@ -5,24 +5,23 @@ import { useState } from 'react';
 import type { Post } from '@/lib/posts';
 import { Art } from './art';
 import { CardStrip } from './card-strip';
-
-const SPINES = ['bg-red text-white', 'bg-orange text-ink', 'bg-wine text-white', 'bg-coal text-white'];
+import { themeOf } from '@/lib/theme';
 
 /** Featured posts: one open card, the rest as spines. The spines turn into rows on a phone. */
 export function Shelf({ posts }: { posts: Post[] }) {
   const [open, setOpen] = useState(posts[0]?.slug);
   return (
     <section id="start" aria-label="Start here" className="flex flex-col gap-2.5 sm:min-h-[400px] sm:flex-row">
-      {posts.map((post, i) =>
+      {posts.map((post) =>
         post.slug === open ? (
-          <article key={post.slug} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line bg-card">
+          <article key={post.slug} data-theme={themeOf(post.category)} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-rim bg-tint">
             <CardStrip post={post} />
             <div className="flex flex-1 flex-col gap-6 p-6 sm:flex-row sm:p-8">
               <div className="flex min-w-0 flex-col items-start sm:flex-[1_1_280px]">
                 <h2 className="text-[clamp(30px,3.2vw,40px)] leading-[1.08] tracking-[-0.018em]">{post.title}</h2>
                 <p className="mt-3.5 mb-6 text-muted">{post.description}</p>
                 <Link href={`/articles/${post.slug}/`} aria-label={`Read article: ${post.title}`}
-                  className="rounded-[10px] bg-ink px-5 py-[11px] text-[16px] font-semibold text-white hover:bg-red sm:mt-auto">
+                  className="rounded-[10px] bg-ink px-5 py-[11px] text-[16px] font-semibold text-white hover:bg-accent sm:mt-auto">
                   Read article
                 </Link>
               </div>
@@ -30,8 +29,8 @@ export function Shelf({ posts }: { posts: Post[] }) {
             </div>
           </article>
         ) : (
-          <button key={post.slug} type="button" onClick={() => setOpen(post.slug)} aria-label={`Show featured article: ${post.title}`}
-            className={`flex h-13 flex-none items-center rounded-md px-5 font-serif text-[19px] font-medium transition-[width] motion-reduce:transition-none sm:h-auto sm:w-15 sm:justify-center sm:px-0 sm:py-5 sm:hover:w-17 ${SPINES[i % SPINES.length]}`}>
+          <button key={post.slug} data-theme={themeOf(post.category)} type="button" onClick={() => setOpen(post.slug)} aria-label={`Show featured article: ${post.title}`}
+            className="flex h-13 flex-none items-center rounded-md bg-accent text-white px-5 font-serif text-[19px] font-medium transition-[width] motion-reduce:transition-none sm:h-auto sm:w-15 sm:justify-center sm:px-0 sm:py-5 sm:hover:w-17">
             <span className="truncate sm:max-h-[360px] sm:[writing-mode:vertical-rl]">{post.shortTitle}</span>
           </button>
         ),

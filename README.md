@@ -30,6 +30,7 @@ Write in Markdown. React components work too.
 
 Put quotes around a title or description that contains a colon.
 `category` is `Engineering`, `Case studies`, `Culture` or `Ideas`. The list is in `site.config.ts`.
+The category also sets the post's colours: blue for Engineering, red for Case studies, green for Culture and Ideas.
 `art` is one of `drawer`, `watch`, `screen`, `cable`, `branch`, `layers`, `talk`, `report`, `notebook`, `dial` or `bulb`.
 
 Optional settings:

@@ -8,10 +8,10 @@ const codeTheme = {
   tokenColors: [
     { scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: '#6b6b6b' } },
     { scope: ['string', 'constant.other.symbol'], settings: { foreground: '#8a4a12' } },
-    { scope: ['constant.numeric', 'constant.language', 'support.constant'], settings: { foreground: '#294d78' } },
-    { scope: ['keyword', 'storage', 'entity.name.tag'], settings: { foreground: '#ba2207' } },
+    { scope: ['constant.numeric', 'constant.language', 'support.constant'], settings: { foreground: '#2f6b55' } },
+    { scope: ['keyword', 'storage', 'entity.name.tag'], settings: { foreground: '#294d78', fontStyle: 'bold' } },
     { scope: ['keyword.operator'], settings: { foreground: '#1a1a1a' } },
-    { scope: ['entity.name.function', 'support.function'], settings: { foreground: '#294d78' } },
+    { scope: ['entity.name.function', 'support.function'], settings: { foreground: '#1a1a1a' } },
   ],
 };
 

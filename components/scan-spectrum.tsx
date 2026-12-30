@@ -1,6 +1,6 @@
 const PLANS = [
-  ['Index scan', 'A few rows', 'grow-2 bg-red text-white'],
-  ['Bitmap scan', 'Too many to fetch one at a time', 'grow-3 bg-orange'],
+  ['Index scan', 'A few rows', 'grow-2 bg-accent text-white'],
+  ['Bitmap scan', 'Too many to fetch one at a time', 'grow-3 bg-shape'],
   ['Sequential scan', 'A large share of the table', 'grow-5 bg-coal text-white'],
 ];
 
