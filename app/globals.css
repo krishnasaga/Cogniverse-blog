@@ -70,54 +70,47 @@
 }
 
 /* LED reading progress. Each block is either off or on, with nothing in between, and in one quiet
-   grey. The display is set into the page. Three wires run the length of the post behind it, and it slides
-   along them with its parts. On a phone it shows 3 of its 8 columns and one wire, and sits in the page margin. */
+   grey. Three wires run the length of the post behind the display, and it slides along them with a few
+   circuit symbols. All of that is fainter than the blocks, so that it does not distract from the text.
+   On a phone the display shows 3 of its 8 columns and one wire, and sits in the page margin. */
 @layer components {
   .led-rail {
     --led: 4px; --gap: 1px; --columns: 3; --frame: 1px; --width: 16px; --parts-in: 96px;
-    --wire: #b3b1b2;
+    --wire: #e2e0e1;
     position: absolute; inset-block: 0 3rem; right: 2px; width: var(--width); padding-block: 2.5rem; pointer-events: none;
-    overflow-x: clip; /* the parts are drawn at full width on a phone too, with only the middle in view */
+    overflow-x: clip; /* the symbols are drawn at full width on a phone too, with only the middle in view */
   }
   .led-rail::before { /* the wires */
-    content: ''; position: absolute; inset-block: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--wire);
-  }
-  .led-rail::after { /* on a phone, the solder joint where the wire ends */
-    content: ''; position: absolute; bottom: 0; left: calc(50% - 4px); width: 8px; height: 8px; border-radius: 50%; background: #8f8d8e;
+    content: ''; position: absolute; inset-block: 0; left: 50%; width: 1px; margin-left: -.5px; background: var(--wire);
   }
   .led-mount {
     --height: calc(var(--rows) * (var(--led) + var(--gap)) - var(--gap) + 2 * var(--frame));
     position: sticky; top: calc(50vh - var(--height) / 2 - var(--parts-in));
   }
   .led-panel {
-    position: relative; padding: var(--frame); border-radius: 2px; background: #f7f6f7;
+    position: relative; padding: var(--frame); border-radius: 2px; background: #fff;
     display: grid; grid-template-columns: repeat(var(--columns), var(--led)); grid-auto-rows: var(--led); gap: var(--gap);
-    box-shadow: inset 0 0 0 1px #c9c7c8;
+    box-shadow: inset 0 0 0 1px var(--wire);
   }
-  .led-panel i { background: #e6e5e6; }
-  .led-panel i[data-lit] { background: #8a8a8a; }
+  .led-panel i { background: #ededed; }
+  .led-panel i[data-lit] { background: #9a9a9a; }
 
-  .led-parts, .led-terminal { display: block; width: 76px; max-width: none; margin-left: calc((var(--width) - 76px) / 2); fill: none; }
-  .led-terminal { position: absolute; }
-  .led-body { fill: #fff; stroke: #8f8d8e; stroke-width: 1.5; }
-  .led-metal { fill: #e6e5e6; stroke: #8f8d8e; }
-  .led-line { stroke: #8f8d8e; stroke-width: 1.5; }
-  .led-band { stroke: #8a8a8a; stroke-width: 2; }
-  .led-dark { fill: #6b6b6b; }
-  .led-stripe { stroke: #e6e5e6; stroke-width: 3; }
-  .led-lead { stroke: var(--wire); stroke-width: 2; }
-  .led-pin, .led-joint { fill: #8f8d8e; }
+  .led-parts, .led-ends {
+    display: block; width: 76px; max-width: none; margin-left: calc((var(--width) - 76px) / 2);
+    fill: #fff; stroke: var(--wire); stroke-linejoin: round;
+  }
+  .led-ends { position: absolute; }
+  .led-blank { stroke: none; }
 
   @media (max-width: 63.99rem) {
-    .led-panel i:not(:nth-child(8n + 1), :nth-child(8n + 2), :nth-child(8n + 3)), .led-wide, .led-terminal { display: none; }
+    .led-panel i:not(:nth-child(8n + 1), :nth-child(8n + 2), :nth-child(8n + 3)), .led-wide { display: none; }
   }
   @media (min-width: 64rem) {
     .led-rail { --led: 6px; --gap: 2px; --columns: 8; --frame: 7px; --width: 76px; right: max(20px, 4vw); }
-    .led-rail::after { display: none; }
     .led-rail::before { box-shadow: -25px 0 var(--wire), 25px 0 var(--wire); }
-    .led-panel { border-radius: 5px; box-shadow: inset 0 0 0 1px #c9c7c8, inset 0 3px 5px rgb(0 0 0 / .16); }
+    .led-panel { border-radius: 4px; }
   }
-  @media (max-height: 44rem) { /* no room for the parts: the wires go straight to the display */
+  @media (max-height: 44rem) { /* no room for the symbols: the wires go straight to the display */
     .led-rail { --parts-in: 0px; }
     .led-parts { display: none; }
   }
