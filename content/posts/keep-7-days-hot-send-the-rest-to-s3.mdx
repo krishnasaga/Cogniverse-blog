@@ -66,6 +66,10 @@ Replace the bucket name, region and path with your own. `use_environment_credent
 
 The second disk, `s3_cold_cached`, wraps the first one with a local cache. Old data that was read recently can then be served from local disk.
 
+This is how the names in the file fit together:
+
+<StoragePolicyDiagram />
+
 Restart ClickHouse and check that the policy is there:
 
 ```sql
@@ -199,11 +203,19 @@ ClickHouse moves whole parts, and only when [every row in the part](https://clic
 
 Without partitions, old and new rows can share a part. In my test, one part holding 14 days of data stayed on local disk because its newest rows were still fresh.
 
+Move the date forward to compare the two. Each block is one day of rows:
+
+<PartitionDiagram />
+
 Daily partitions suit this example, but don’t go finer than you need. The ClickHouse docs warn against overly granular partitioning.
 
 ### A full local disk can trigger moves early
 
 `move_factor` is a second trigger. With a value of `0.1`, ClickHouse starts moving parts to the next volume when free space on the hot volume drops below 10%. This can send data to S3 before it is 7 days old, so size your local disk with room to spare.
+
+ClickHouse picks the [largest parts first](https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree), not the oldest. After a busy day, that can mean yesterday’s data:
+
+<FreeSpaceDiagram />
 
 ### An existing table needs a compatible policy
 
@@ -240,7 +252,11 @@ By default, the second command also applies the rule to data already in the tabl
 
 ### The bucket is live storage, not a backup
 
-The objects in S3 are part of your table. By default, ClickHouse also keeps the metadata that maps table files to those objects on the server’s local disk, so the bucket can’t be read as a table on its own. Keep these rules in mind:
+The objects in S3 are part of your table. By default, ClickHouse also keeps the metadata that maps table files to those objects on the server’s local disk, so the bucket can’t be read as a table on its own.
+
+<BucketDiagram />
+
+Keep these rules in mind:
 
 - Don’t add S3 lifecycle rules that [expire objects under the disk’s path](https://clickhouse.com/docs/integrations/s3), and don’t delete them by hand.
 - Do add a lifecycle rule that aborts incomplete multipart uploads after a few days.

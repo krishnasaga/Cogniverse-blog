@@ -1,0 +1,48 @@
+/* The interactive diagrams in posts */
+.chtd { margin: 2rem 0; color: inherit; font-family: inherit; }
+.chtd-scroll { overflow-x: auto; }
+.chtd svg { display: block; width: 100%; min-width: 600px; height: auto; }
+.chtd text { fill: currentColor; font-size: 13px; }
+.chtd .chtd-name { font-weight: 600; }
+.chtd .chtd-big { font-size: 15px; font-weight: 600; }
+.chtd .chtd-note { font-size: 12px; opacity: 0.72; }
+.chtd .chtd-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; white-space: pre; }
+.chtd .chtd-box { fill: none; stroke: currentColor; stroke-opacity: 0.35; stroke-width: 1.25; transition: stroke 0.3s, stroke-opacity 0.3s, fill 0.3s; }
+.chtd .chtd-dash { stroke-dasharray: 5 4; }
+.chtd .chtd-on { stroke: #2f7de1; stroke-opacity: 1; stroke-width: 2; fill: rgba(47, 125, 225, 0.12); }
+.chtd .chtd-line { stroke: currentColor; stroke-opacity: 0.45; stroke-width: 1.25; fill: none; }
+.chtd .chtd-head { fill: currentColor; fill-opacity: 0.55; }
+.chtd .chtd-line-on { stroke: #2f7de1; stroke-opacity: 1; stroke-width: 2; }
+.chtd .chtd-head-on { fill: #2f7de1; fill-opacity: 1; }
+.chtd .chtd-part { fill: #7aa116; animation: chtd-right 3.6s linear infinite; }
+.chtd .chtd-read { fill: #2f7de1; animation: chtd-left 1.5s linear infinite; }
+.chtd .chtd-ask { fill: #2f7de1; animation: chtd-down 1.5s linear infinite; }
+@keyframes chtd-right { 0% { transform: translateX(0); opacity: 0; } 12%, 85% { opacity: 1; } 100% { transform: translateX(104px); opacity: 0; } }
+@keyframes chtd-left { 0% { transform: translateX(0); opacity: 0; } 12%, 85% { opacity: 1; } 100% { transform: translateX(-104px); opacity: 0; } }
+@keyframes chtd-down { 0% { transform: translateY(0); opacity: 0; } 20%, 80% { opacity: 1; } 100% { transform: translateY(26px); opacity: 0; } }
+.chtd-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chtd-buttons button { font: inherit; font-size: 14px; line-height: 1.3; padding: 7px 12px; margin: 0; border: 1px solid rgba(128, 128, 128, 0.55); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.chtd-buttons button:hover { border-color: #2f7de1; }
+.chtd-buttons button:focus-visible { outline: 2px solid #2f7de1; outline-offset: 2px; }
+.chtd-buttons button[aria-pressed="true"] { border-color: #2f7de1; background: rgba(47, 125, 225, 0.14); font-weight: 600; }
+.chtd-result { margin: 8px 0 0; font-size: 14px; line-height: 1.5; min-height: 3em; }
+.chtd .chtd-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 600; }
+.chtd .chtd-bad { stroke: #ba2207; stroke-opacity: 1; stroke-width: 2; fill: rgba(186, 34, 7, 0.08); }
+.chtd .chtd-line-bad { stroke: #ba2207; stroke-opacity: 1; stroke-width: 2; stroke-dasharray: 5 4; fill: none; }
+.chtd .chtd-off { opacity: 0.4; }
+.chtd .chtd-hop { fill: #2f7de1; animation: chtd-hop 1.5s linear infinite; }
+@keyframes chtd-hop { 0% { transform: translateX(0); opacity: 0; } 25%, 75% { opacity: 1; } 100% { transform: translateX(28px); opacity: 0; } }
+/* A block of data that travels between local disk (blue) and S3 (green) */
+.chtd .chtd-data { transition: transform 0.7s ease-in-out; }
+.chtd .chtd-data rect { fill: #cfe0f7; stroke: #2f7de1; stroke-width: 1.25; transition: fill 0.7s, stroke 0.7s, width 0.7s ease-in-out; }
+.chtd .chtd-data text { fill: #1a1a1a; font-size: 12px; }
+.chtd .chtd-data.chtd-cold rect { fill: #dce8bd; stroke: #6a8c12; }
+.chtd .chtd-data.chtd-late rect { fill: #fde6dc; stroke: #d2450e; stroke-dasharray: 4 3; }
+.chtd .chtd-wrap { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 5 4; transition: transform 0.7s ease-in-out; }
+.chtd-slider { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px; font-size: 14px; }
+.chtd-slider input { flex: 1 1 200px; max-width: 340px; height: 28px; accent-color: #2f7de1; cursor: pointer; }
+.chtd-slider output { font-weight: 600; min-width: 4em; }
+@media (prefers-reduced-motion: reduce) {
+  .chtd .chtd-part, .chtd .chtd-read, .chtd .chtd-ask, .chtd .chtd-hop { animation: none; opacity: 0; }
+  .chtd .chtd-box, .chtd .chtd-data, .chtd .chtd-data rect, .chtd .chtd-wrap { transition: none; }
+}
