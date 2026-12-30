@@ -49,7 +49,7 @@ export default async function Article({ params }: Props) {
       <div className="wrap grid items-start gap-10 pt-16 pb-22 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-22">
         {headings.length > 1 ? (
           <nav aria-label="In this article" className="text-[16px] lg:sticky lg:top-8">
-            <p className="mb-2 border-b border-line pb-3 font-semibold">In this article</p>
+            <p className="mb-2 border-b border-line pb-3 font-semibold text-heading">In this article</p>
             {headings.map((h) => (
               <a key={h.id} href={`#${h.id}`} className="block py-2 leading-[1.35] text-muted hover:text-ink hover:underline">{h.text}</a>
             ))}
@@ -64,7 +64,7 @@ export default async function Article({ params }: Props) {
             {next.map((p) => (
               <Link key={p.slug} href={`/articles/${p.slug}/`} data-theme={themeOf(p.category)} className="rounded-[14px] border border-rim bg-tint p-6 hover:border-accent">
                 <span className="text-[14px] font-semibold text-accent">{p.category}</span>
-                <span className="mt-2 block font-serif text-[25px] leading-[1.2] font-medium">{p.title}</span>
+                <span className="mt-2 block font-serif text-[25px] leading-[1.2] font-medium text-heading">{p.title}</span>
               </Link>
             ))}
           </div>
