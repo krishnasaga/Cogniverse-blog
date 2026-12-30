@@ -70,24 +70,39 @@
 }
 
 /* LED reading progress. Each block is either off or on, with nothing in between, and in one quiet
-   grey. On a phone it shows 3 of its 8 columns, and sits in the page margin. */
+   grey. Its wires and circuit symbols are fainter still, so that they do not distract from the text.
+   On a phone it shows 3 of its 8 columns and one wire, and sits in the page margin. */
 @layer components {
-  .led-rail { position: absolute; inset-block: 4rem 5.5rem; right: 3px; pointer-events: none; }
-  .led-panel {
-    --led: 4px; --gap: 1px; --columns: 3;
+  .led-rail {
+    --led: 4px; --gap: 1px; --columns: 3; --width: 14px; --wires-in: 96px;
+    position: absolute; inset-block: 4rem 5.5rem; right: 3px; width: var(--width); pointer-events: none;
+  }
+  .led-mount {
     --height: calc(var(--rows) * (var(--led) + var(--gap)) - var(--gap));
-    position: sticky; top: calc(50vh - var(--height) / 2);
+    position: sticky; top: calc(50vh - var(--height) / 2 - var(--wires-in));
+    overflow-x: clip; /* the wires are drawn at full width on a phone too, with only the middle in view */
+  }
+  .led-panel {
     display: grid; grid-template-columns: repeat(var(--columns), var(--led)); grid-auto-rows: var(--led); gap: var(--gap);
   }
   .led-panel i { background: #ededed; }
   .led-panel i[data-lit] { background: #9a9a9a; }
+  .led-wires {
+    --wire: #dcdadb;
+    display: block; width: 76px; max-width: none; margin-left: calc((var(--width) - 76px) / 2);
+    fill: none; stroke: var(--wire); stroke-linejoin: round;
+  }
+  .led-wires circle { fill: var(--wire); stroke: none; }
 
   @media (max-width: 63.99rem) {
-    .led-panel i:not(:nth-child(8n + 1), :nth-child(8n + 2), :nth-child(8n + 3)) { display: none; }
+    .led-panel i:not(:nth-child(8n + 1), :nth-child(8n + 2), :nth-child(8n + 3)), .led-wide { display: none; }
   }
   @media (min-width: 64rem) {
-    .led-rail { right: max(20px, 4vw); }
-    .led-panel { --led: 6px; --gap: 2px; --columns: 8; }
+    .led-rail { --led: 6px; --gap: 2px; --columns: 8; --width: 62px; right: max(20px, 4vw); }
+  }
+  @media (max-height: 36rem) { /* no room for the wires */
+    .led-rail { --wires-in: 0px; }
+    .led-wires { display: none; }
   }
   @media (max-height: 30rem), print { .led-rail { display: none; } }
 }
