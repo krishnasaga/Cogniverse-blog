@@ -12,6 +12,7 @@
   --color-muted: #595959;
   --color-line: #dcdadb;
   --color-edge: #8f8d8e;
+  --color-blush: #fde6dc;
   --color-card: #f5f4f5;
   --color-orange: #f15e27;
   --color-heading: #d2450e; /* side headings inside posts: the orange, a little deeper so that it is easy to read */
@@ -20,16 +21,12 @@
   --color-brand: #294d78; /* Rain-cloud blue, for the logo only */
 }
 
-/* One colour theme for each type of post. Sections are matched to themes in site.config.ts. */
-@theme inline {
-  --color-accent: var(--accent); /* solid strips, links and buttons */
-  --color-shape: var(--shape); /* the filled shape in a drawing */
-  --color-tint: var(--tint); /* card and page backgrounds */
-  --color-rim: var(--rim); /* card borders */
-}
-:root, [data-theme='technical'] { --accent: #294d78; --shape: #84a9d1; --tint: #eaf0f7; --rim: #c8d6e5; }
-[data-theme='case-study'] { --accent: #ba2207; --shape: #f58a5e; --tint: #fdeee7; --rim: #f2cfc0; }
-[data-theme='non-technical'] { --accent: #2f6b55; --shape: #86c0a6; --tint: #eaf4ef; --rim: #c5ddd2; }
+/* The type of a post shows in one place only: the filled shape in its drawing.
+   Sections are matched to types in site.config.ts. */
+@theme inline { --color-shape: var(--shape); }
+:root, [data-theme='technical'] { --shape: #6f9ccd; }
+[data-theme='case-study'] { --shape: #f58a5e; }
+[data-theme='non-technical'] { --shape: #6db693; }
 
 @layer base {
   html { scroll-padding-top: 2rem; }
@@ -55,7 +52,7 @@
   .prose h2 { @apply mt-14 text-[32px] leading-[1.15] tracking-[-0.015em]; }
   .prose h3 { @apply mt-9 text-[24px] leading-[1.2]; }
   .prose h2 + *, .prose h3 + * { margin-top: 16px; }
-  .prose a { @apply text-accent underline underline-offset-3 hover:text-ink; }
+  .prose a { @apply text-red underline underline-offset-3 hover:text-ink; }
   .prose ul { @apply list-disc pl-6; }
   .prose ol { @apply list-decimal pl-6; }
   .prose li + li { margin-top: 8px; }

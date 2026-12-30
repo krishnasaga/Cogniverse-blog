@@ -24,9 +24,8 @@ export function ArticleList({ posts }: { posts: Post[] }) {
       <div className="mt-6 mb-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3.5">
         <div role="group" aria-label="Filter by section" className="flex flex-wrap gap-2">
           {categories.map((c) => (
-            <button key={c} data-theme={themeOf(c)} type="button" aria-pressed={c === category} onClick={() => setCategory(c)}
-              className={`group flex h-11 items-center gap-2 rounded-[10px] border border-edge px-4 text-[16px] hover:bg-card aria-pressed:text-white ${c === 'All' ? 'aria-pressed:border-ink aria-pressed:bg-ink' : 'aria-pressed:border-accent aria-pressed:bg-accent'}`}>
-              {c !== 'All' && <span className="size-2.5 rounded-full bg-accent group-aria-pressed:bg-white" />}
+            <button key={c} type="button" aria-pressed={c === category} onClick={() => setCategory(c)}
+              className="h-11 rounded-[10px] border border-edge px-4 text-[16px] hover:bg-card aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white">
               {c}
             </button>
           ))}
@@ -48,7 +47,7 @@ export function ArticleList({ posts }: { posts: Post[] }) {
 
 function Card({ post, big }: { post: Post; big: boolean }) {
   return (
-    <Link href={`/articles/${post.slug}/`} data-theme={themeOf(post.category)} className={`flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-rim bg-tint hover:border-accent ${big ? 'sm:col-span-2' : ''}`}>
+    <Link href={`/articles/${post.slug}/`} data-theme={themeOf(post.category)} className={`flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-line bg-card hover:border-ink ${big ? 'sm:col-span-2' : ''}`}>
       <CardStrip post={post} />
       <div className={`flex flex-1 flex-col gap-6 p-6 ${big ? 'sm:flex-row' : ''}`}>
         <div className="min-w-0 flex-1">

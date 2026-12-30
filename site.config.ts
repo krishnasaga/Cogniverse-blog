@@ -8,8 +8,8 @@ export const site = {
   company: 'https://cogniverse.one',
 
   /**
-   * The blog's sections, in the order readers see them. Every post belongs to one, and takes its colour theme.
-   * The colours of each theme are in app/globals.css.
+   * The blog's sections, in the order readers see them. Every post belongs to one, and that sets the colour in its drawing.
+   * The colours are in app/globals.css.
    */
   categories: [
     { name: 'Engineering', theme: 'technical' },

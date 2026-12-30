@@ -14,14 +14,14 @@ export function Shelf({ posts }: { posts: Post[] }) {
     <section id="start" aria-label="Start here" className="flex flex-col gap-2.5 sm:min-h-[400px] sm:flex-row">
       {posts.map((post) =>
         post.slug === open ? (
-          <article key={post.slug} data-theme={themeOf(post.category)} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-rim bg-tint">
+          <article key={post.slug} data-theme={themeOf(post.category)} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line bg-card">
             <CardStrip post={post} />
             <div className="flex flex-1 flex-col gap-6 p-6 sm:flex-row sm:p-8">
               <div className="flex min-w-0 flex-col items-start sm:flex-[1_1_280px]">
                 <h2 className="text-[clamp(30px,3.2vw,40px)] leading-[1.08] tracking-[-0.018em]">{post.title}</h2>
                 <p className="mt-3.5 mb-6 text-muted">{post.description}</p>
                 <Link href={`/articles/${post.slug}/`} aria-label={`Read article: ${post.title}`}
-                  className="rounded-[10px] bg-ink px-5 py-[11px] text-[16px] font-semibold text-white hover:bg-accent sm:mt-auto">
+                  className="rounded-[10px] bg-ink px-5 py-[11px] text-[16px] font-semibold text-white hover:bg-red sm:mt-auto">
                   Read article
                 </Link>
               </div>
@@ -30,8 +30,9 @@ export function Shelf({ posts }: { posts: Post[] }) {
           </article>
         ) : (
           <button key={post.slug} data-theme={themeOf(post.category)} type="button" onClick={() => setOpen(post.slug)} aria-label={`Show featured article: ${post.title}`}
-            className="flex h-13 flex-none items-center rounded-md bg-accent text-white px-5 font-serif text-[19px] font-medium transition-[width] motion-reduce:transition-none sm:h-auto sm:w-15 sm:justify-center sm:px-0 sm:py-5 sm:hover:w-17">
-            <span className="truncate sm:max-h-[360px] sm:[writing-mode:vertical-rl]">{post.shortTitle}</span>
+            className="flex h-13 flex-none items-center justify-between gap-4 rounded-md border border-line bg-card hover:border-ink px-5 font-serif text-[19px] font-medium transition-[width] motion-reduce:transition-none sm:h-auto sm:w-15 sm:flex-col sm:px-0 sm:py-5 sm:hover:w-17">
+            <span className="truncate sm:max-h-[300px] sm:[writing-mode:vertical-rl]">{post.shortTitle}</span>
+            <Art name={post.art} className="w-10 flex-none" />
           </button>
         ),
       )}
