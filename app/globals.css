@@ -69,32 +69,25 @@
   .prose pre { @apply overflow-x-auto p-5 font-mono text-[15px] leading-[1.65]; }
 }
 
-/* LED reading progress. On a phone it is smaller, and sits in the page margin. */
+/* LED reading progress. Each block is either off or on, with nothing in between, and in one quiet
+   grey. On a phone it shows 3 of its 8 columns, and sits in the page margin. */
 @layer components {
   .led-rail { position: absolute; inset-block: 4rem 5.5rem; right: 3px; pointer-events: none; }
   .led-panel {
-    --led: 4px; --gap: 1px; --pad: 3px; --columns: 2;
-    --height: calc(var(--rows) * (var(--led) + var(--gap)) - var(--gap) + 2 * var(--pad));
+    --led: 4px; --gap: 1px; --columns: 3;
+    --height: calc(var(--rows) * (var(--led) + var(--gap)) - var(--gap));
     position: sticky; top: calc(50vh - var(--height) / 2);
     display: grid; grid-template-columns: repeat(var(--columns), var(--led)); grid-auto-rows: var(--led); gap: var(--gap);
-    padding: var(--pad); border-radius: 3px;
-    background: #1d1d1d;
-    box-shadow: inset 0 0 4px #000, 0 0 0 1px #c8c8c8;
   }
-  /* One grey throughout, like a monochrome terminal: dim when off, bright when lit */
-  .led-panel i { position: relative; background: rgb(222 222 222 / .13); }
-  .led-panel i:nth-child(3n) { display: none; }
-  .led-panel i::after {
-    content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease-out;
-    background: rgb(222 222 222); box-shadow: 0 0 4px rgb(222 222 222 / .45);
-  }
-  .led-panel i[data-lit]::after { opacity: var(--glow); }
+  .led-panel i { background: #ededed; }
+  .led-panel i[data-lit] { background: #9a9a9a; }
 
+  @media (max-width: 63.99rem) {
+    .led-panel i:not(:nth-child(8n + 1), :nth-child(8n + 2), :nth-child(8n + 3)) { display: none; }
+  }
   @media (min-width: 64rem) {
     .led-rail { right: max(20px, 4vw); }
-    .led-panel { --led: 7px; --gap: 2px; --pad: 6px; --columns: 3; border-radius: 4px; }
-    .led-panel i:nth-child(3n) { display: block; }
+    .led-panel { --led: 6px; --gap: 2px; --columns: 8; }
   }
   @media (max-height: 30rem), print { .led-rail { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .led-panel i::after { transition: none; } }
 }

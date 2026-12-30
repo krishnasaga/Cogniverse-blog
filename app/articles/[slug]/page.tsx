@@ -60,7 +60,7 @@ export default async function Article({ params }: Props) {
             ))}
           </nav>
         ) : <div className="hidden lg:block" />}
-        <div className="min-w-0 lg:pr-16"><div id="post" className="prose"><Body /></div></div>
+        <div className="min-w-0 lg:pr-24"><div id="post" className="prose"><Body /></div></div>
         <LedProgress words={countWords(slug)} target="post" />
       </div>
       {next.length > 0 && (

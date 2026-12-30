@@ -2,12 +2,12 @@
 
 import { useEffect, useRef } from 'react';
 
-const COLUMNS = 3;
+const COLUMNS = 8; // app/globals.css relies on this number too
 const WORDS_PER_ROW = 40;
 
 /**
- * Reading progress as a small matrix of lights, like an old monochrome terminal. The panel is taller for longer posts, and its
- * LEDs light up from the top as the reader scrolls. Its look is in app/globals.css under "LED".
+ * Reading progress as a small matrix of blocks, like an old monochrome terminal. The panel is taller for longer posts, and its
+ * blocks switch on from the top as the reader scrolls. Its look is in app/globals.css under "LED".
  * Place it inside a positioned element that wraps the post; `target` is the id of the post's text.
  */
 export function LedProgress({ words, target }: { words: number; target: string }) {
@@ -43,10 +43,7 @@ export function LedProgress({ words, target }: { words: number; target: string }
   return (
     <div aria-hidden="true" className="led-rail">
       <div ref={panel} className="led-panel" style={{ '--rows': rows } as React.CSSProperties}>
-        {Array.from({ length: rows * COLUMNS }, (_, i) => (
-          // Old displays were never even, so each light glows a little differently
-          <i key={i} style={{ '--glow': 0.8 + ((i * 7) % 5) * 0.05 } as React.CSSProperties} />
-        ))}
+        {Array.from({ length: rows * COLUMNS }, (_, i) => <i key={i} />)}
       </div>
     </div>
   );
