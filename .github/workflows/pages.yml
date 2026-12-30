@@ -31,12 +31,13 @@ jobs:
           # The address GitHub Pages serves from, including a custom domain once one is set
           NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
       # A second copy, built for cogniverse.one/blog. Netlify fetches it from the /blog folder of this site.
-      - run: mv out pages && npm run build && mv out pages/blog
+      # The folder must not be named "pages": Next.js would treat it as source code.
+      - run: mv out _site && npm run build && mv out _site/blog
         env:
           NEXT_PUBLIC_SITE_URL: https://cogniverse.one/blog
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: pages
+          path: _site
 
   deploy:
     needs: build
