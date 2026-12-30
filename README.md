@@ -40,6 +40,8 @@ Optional settings:
 - `draft: true` shows the post in `npm run dev` and leaves it out of the build.
 - `sample: true` marks a post as a placeholder.
 
+The LED bar beside a post fills up as people read. It is taller for longer posts, and needs no setup.
+
 Give a code block a caption with ```` ```sql title="Find the user" ````.
 To use a new React component in posts, add it to `mdx-components.tsx`.
 

@@ -61,6 +61,12 @@ export function getPosts(): Post[] {
     .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 }
 
+/** Roughly how many words a post has, code included. */
+export function countWords(slug: string): number {
+  const { content } = matter(fs.readFileSync(path.join(DIR, `${slug}.mdx`), 'utf8'));
+  return content.match(/[\p{L}\p{N}][^\s]*/gu)?.length ?? 0;
+}
+
 /** The "## " headings of a post, with the ids that rehype-slug gives them. */
 export function getHeadings(slug: string): Heading[] {
   const { content } = matter(fs.readFileSync(path.join(DIR, `${slug}.mdx`), 'utf8'));

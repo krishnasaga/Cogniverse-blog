@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Art } from '@/components/art';
 import { Author } from '@/components/author';
+import { LedProgress } from '@/components/led-progress';
 import { longDate } from '@/lib/date';
 import { themeOf } from '@/lib/theme';
-import { getHeadings, getPosts } from '@/lib/posts';
+import { countWords, getHeadings, getPosts } from '@/lib/posts';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -50,7 +51,7 @@ export default async function Article({ params }: Props) {
           <Art name={post.art} className="w-[210px] sm:w-[380px] sm:min-w-0 sm:shrink" />
         </div>
       </header>
-      <div className="wrap grid items-start gap-10 pt-16 pb-22 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-22">
+      <div className="wrap relative grid items-start gap-10 pt-16 pb-22 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-22">
         {headings.length > 1 ? (
           <nav aria-label="In this article" className="text-[16px] lg:sticky lg:top-8">
             <p className="mb-2 border-b border-line pb-3 font-semibold text-heading">In this article</p>
@@ -59,7 +60,8 @@ export default async function Article({ params }: Props) {
             ))}
           </nav>
         ) : <div className="hidden lg:block" />}
-        <div className="prose"><Body /></div>
+        <div className="min-w-0 lg:pr-16"><div id="post" className="prose"><Body /></div></div>
+        <LedProgress words={countWords(slug)} target="post" />
       </div>
       {next.length > 0 && (
         <aside className="wrap pb-22">
