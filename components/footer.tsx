@@ -23,7 +23,7 @@ export function Footer() {
               </div>
             </form>
           ) : (
-            <a href="/rss.xml" className={`${button} focus-visible:outline-white`}>Open the RSS feed</a>
+            <a href={`${site.url}/rss.xml`} className={`${button} focus-visible:outline-white`}>Open the RSS feed</a>
           )}
         </div>
       </section>

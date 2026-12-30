@@ -44,8 +44,13 @@ To use a new React component in posts, add it to `mdx-components.tsx`.
 
 - Replace or delete the posts marked `sample: true`.
 - Replace the redrawn logo in `components/logo.tsx` and `app/icon.svg` with the original.
-- Build with the real address, which the RSS feed, sitemap and share links use:
-  `NEXT_PUBLIC_SITE_URL=https://your-address npm run build`
 - For email sign-up, set `newsletterAction` in `site.config.ts`. Until then the page offers RSS.
 
-`out` works on any static host, at the root of a domain. Colours and fonts are in `app/globals.css`.
+## Publishing
+
+Every push to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/pages.yml`).
+The repository's Settings > Pages > Source must be set to GitHub Actions. A custom domain set there is picked up on the next push.
+
+To host it somewhere else, build with the real address and upload `out`:
+`NEXT_PUBLIC_SITE_URL=https://your-address npm run build`
+Colours and fonts are in `app/globals.css`.

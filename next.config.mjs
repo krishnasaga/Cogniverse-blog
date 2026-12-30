@@ -15,8 +15,13 @@ const codeTheme = {
   ],
 };
 
+// A site served from a folder, such as user.github.io/blog, needs that folder in front of every link.
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const basePath = new URL(siteUrl).pathname.replace(/\/$/, '');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  basePath,
   output: 'export', // `npm run build` writes plain HTML, CSS and JS to ./out
   trailingSlash: true, // /articles/x/index.html works on any static host
   pageExtensions: ['ts', 'tsx', 'mdx'],
