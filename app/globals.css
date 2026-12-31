@@ -18,7 +18,8 @@
   --color-heading: #d2450e; /* side headings inside posts: the orange, a little deeper so that it is easy to read */
   --color-red: #ba2207;
   --color-coal: #2b2b2b;
-  --color-brand: #294d78; /* Rain-cloud blue, for the logo only */
+  --color-brand: #294d78; /* Rain-cloud blue, for the logo and filled buttons */
+  --color-brand-deep: #1b3554; /* filled buttons when pointed at */
 }
 
 /* The type of a post shows in one place only: the filled shape in its drawing.
