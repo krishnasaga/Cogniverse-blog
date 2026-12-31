@@ -1,0 +1,200 @@
+---
+title: What happens when a signed URL expires halfway through a download?
+description: CloudFront checks a signed URL once, when a request starts. So a running download survives the expiry, but a resumed one gets a 403. See why, and how to fix it.
+date: 2026-12-31
+category: Engineering
+author: Cogniverse
+art: cable
+---
+
+You give a customer a CloudFront link that expires in 15 minutes. Their download takes 25. What happens at minute 15?
+
+Nothing. The download carries on and finishes. But if their Wi-Fi drops at minute 18 and they press Resume, they get a **403**. It’s the same person, the same file and the same link.
+
+## Why it happens
+
+CloudFront checks the expiry **once per request, when the request arrives**. After that, it only sends bytes. It doesn’t look at the clock again.
+
+<ExpiryLoop />
+
+[The AWS docs](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-signed-urls.html) describe both halves:
+
+> If a client begins to download a large file immediately before the expiration time, the download should complete even if the expiration time passes during the download. If the TCP connection drops and the client tries to restart the download after the expiration time passes, the download will fail.
+
+Resuming feels like continuing, but to CloudFront it’s a new request. It has a header such as `Range: bytes=600000-`, which means “send me everything from this byte on”. A new request gets a new check, and this time the link is too old.
+
+So the expiry limits **when a request can start**, not when a download must end. That also means it isn’t an off switch: someone who starts one second before the expiry can still get the whole file.
+
+## What counts as a new request
+
+A dropped connection is the obvious case. These send new requests even when nothing goes wrong:
+
+| What the user does | Requests | After the link expires |
+| --- | --- | --- |
+| Downloads a file in one go | One | Finishes |
+| Pauses, then resumes | One more for each resume | Refused |
+| Uses a tool that fetches the file in pieces | One for each piece | The next piece is refused |
+| Skips ahead in an MP4 | Usually one more for each skip | Refused, unless that part is already loaded |
+| Watches HLS video | One for each short segment | Stops when the loaded segments run out |
+
+Skipping in a video is the one that looks like a random bug. I tried it in Chromium with a long audio file, which loads the same way. It played on well past the expiry. Then I skipped ahead, and the browser asked for `bytes=53739520-` with the old link. The server said 403, and playback stopped with a generic network error.
+
+To the user, the file “just broke”. Nothing on the page mentions a link.
+
+## The error that sends you the wrong way
+
+Resume an expired download with `curl`, and it may tell you this:
+
+```text
+curl: (33) HTTP server doesn't seem to support byte ranges. Cannot resume.
+```
+
+That’s misleading. The server supports ranges, but it answered 403, and `curl` only noticed that it didn’t get the range it asked for. Add `-f` to see the real reason:
+
+```text
+curl: (22) The requested URL returned error: 403
+```
+
+Before you look into range support, check the link’s age. A simple signed URL has its expiry in plain sight, as the number of seconds since 1970:
+
+```bash
+EXPIRES=$(printf '%s' "$URL" | sed -n 's/.*[?&]Expires=\([0-9]*\).*/\1/p')
+echo "$(( EXPIRES - $(date +%s) )) seconds left"
+```
+
+A negative number means it has expired. If there’s no `Expires` in the link, it uses a custom policy, and the time is inside the encoded `Policy` value.
+
+## Fix 1: Make the link outlast the download
+
+This is the simplest fix for a single file. Don’t choose the time by habit. Work it out from the file size and a slow reader’s connection:
+
+<LinkLifeDiagram />
+
+A 5 GB file at 20 Mbps takes about 33 minutes, so a 15-minute link leaves more than half of it at risk. Allow for the slowest connection you want to support, then add time for a drop or two.
+
+The cost is that a longer link can be shared for longer. If that worries you, keep the link short and use Fix 2.
+
+## Fix 2: Give out a new link, and keep the bytes
+
+An expired link doesn’t spoil what has already arrived. The range is a position in the **file**, not in the link, so a new link to the same file can pick up where the old one stopped:
+
+```bash
+curl -f -C - -o course.zip "$NEW_URL"
+```
+
+`-C -` tells `curl` to look at the partial file and ask for the rest.
+
+<Callout>
+Only join the two parts if the file hasn’t changed in between. `curl -C -` doesn’t check, so it can glue the end of a new version onto the start of an old one. Put the version in the file name, such as `course-v3.zip`, or publish a checksum.
+</Callout>
+
+### For scripts and command-line tools
+
+Don’t hand out the signed URL. Hand out an address on your own site that checks the user and redirects to a fresh one:
+
+```js title="Express"
+import { getSignedUrl } from '@aws-sdk/cloudfront-signer';
+
+app.get('/download/course', requireLogin, (req, res) => {
+  const url = getSignedUrl({
+    url: 'https://d111111abcdef8.cloudfront.net/course-v3.zip',
+    keyPairId: process.env.CLOUDFRONT_KEY_PAIR_ID,
+    privateKey: process.env.CLOUDFRONT_PRIVATE_KEY,
+    dateLessThan: new Date(Date.now() + 15 * 60 * 1000),
+  });
+  res.set('Cache-Control', 'no-store');
+  res.redirect(302, url);
+});
+```
+
+With `curl -L`, every attempt starts at your address, so every attempt gets a new link. The user’s access is checked again each time, too.
+
+Don’t rely on this for downloads in a browser. Its Resume button may go straight back to the signed URL it was redirected to. Use Fix 1 there.
+
+### For a video or audio player
+
+Your page can catch the error, get a new link and return to the same moment:
+
+```js title="In the page"
+const video = document.querySelector('video');
+let playing = false;
+let renewed = false;
+
+video.addEventListener('play', () => { playing = true; });
+video.addEventListener('pause', () => { playing = false; });
+video.addEventListener('playing', () => { renewed = false; });
+
+video.addEventListener('error', async () => {
+  if (renewed) return; // the new link failed too
+  renewed = true;
+
+  const at = video.currentTime;
+  const resume = playing; // the error pauses the video next
+  const response = await fetch('/api/video-link');
+  if (!response.ok) return; // the user no longer has access
+
+  video.src = (await response.json()).url;
+  video.currentTime = at;
+  if (resume) await video.play();
+});
+```
+
+The `renewed` flag matters. Without it, a file that is really missing would make the page ask for links forever.
+
+## Fix 3: Use signed cookies for HLS
+
+An HLS video is a playlist and many small files, so one signed URL doesn’t cover it. AWS [recommends signed cookies](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html) for this. One set of cookies can cover every file in a folder.
+
+Cookies follow [the same rule](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-signed-cookies.html): the expiry is checked on every request. The difference is that you can renew them without changing any addresses. While the video plays, have the page call your server every few minutes, and send new `Set-Cookie` headers before the old ones run out.
+
+Don’t mix the two on one file. If a request has a signed URL, CloudFront uses only that and ignores the cookies.
+
+## Two limits you may not have set
+
+- **The user’s IP address.** A custom policy can tie a link to one address. A phone that moves from Wi-Fi to mobile data usually gets a new one, so its next request is refused even though the link hasn’t expired.
+- **The credentials behind an S3 link.** S3 presigned URLs [check the expiry the same way](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html), but they also stop working when the credentials that signed them expire. Sign a 12-hour link with a role session that ends in one hour, and you have a one-hour link. CloudFront links are signed with your own key, so they don’t have this problem.
+
+## Try it on your own distribution
+
+You need a file larger than 100 MB, and a [key pair that your distribution trusts](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-trusted-signers.html).
+
+### Step 1: Make a link that lasts one minute
+
+```bash
+URL=$(aws cloudfront sign \
+  --url https://d111111abcdef8.cloudfront.net/course-v3.zip \
+  --key-pair-id K2JCJMDEHXQW5F \
+  --private-key file://private_key.pem \
+  --date-less-than $(( $(date +%s) + 60 )))
+```
+
+### Step 2: Download slowly, past the expiry
+
+```bash
+curl -f --limit-rate 1M -o course.zip "$URL"
+```
+
+At 1 MB a second, this runs for more than a minute. Watch it carry on after the link expires, then press Ctrl+C before it finishes.
+
+### Step 3: Try to resume
+
+```bash
+curl -f -C - -o course.zip "$URL"
+```
+
+You should get the 403. Run Step 1 again for a new link, repeat this step, and the download picks up from where it stopped.
+
+## Wrapping up
+
+A signed URL is checked at the door, once per request. A running download is already inside. A resume, a skip or the next piece has to come through the door again.
+
+So give single files a link that outlasts a slow download, make new links easy to get, and use cookies for HLS. And when a download “randomly” fails partway, check the link’s age first.
+
+I took CloudFront’s rules from the AWS docs in December 2026. I ran the `curl` and player examples against a small local server that follows the same rule, not a live distribution, so try the steps above on yours.
+
+## Further reading
+
+- [Use signed URLs](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-signed-urls.html)
+- [How CloudFront handles range requests](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RangeGETs.html)
+- [Decide to use signed URLs or signed cookies](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-choosing-signed-urls-cookies.html)
+- [Troubleshoot signed URLs and cookies](https://repost.aws/knowledge-center/cloudfront-troubleshoot-signed-url-cookies)

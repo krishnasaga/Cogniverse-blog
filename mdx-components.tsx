@@ -2,6 +2,7 @@ import type { MDXComponents } from 'mdx/types';
 import { LeakChecker, PrivatePageLoop } from '@/components/private-page-diagrams';
 import { Callout } from '@/components/callout';
 import { RowsAndColumnsLoop, SharedCountLoop } from '@/components/counting-diagrams';
+import { ExpiryLoop, LinkLifeDiagram } from '@/components/expiry-diagrams';
 import { ChainedReadsDiagram, ExpressCostDiagram, ExpressPlacementDiagram, OneObjectLoop, SessionDiagram } from '@/components/express-diagrams';
 import { OneInsertLoop } from '@/components/index-diagrams';
 import { ScanSpectrum } from '@/components/scan-spectrum';
@@ -13,6 +14,7 @@ const components: MDXComponents = {
   PrivatePageLoop, LeakChecker,
   ChainedReadsDiagram, OneObjectLoop, ExpressPlacementDiagram, SessionDiagram, ExpressCostDiagram,
   RowsAndColumnsLoop, SharedCountLoop,
+  ExpiryLoop, LinkLifeDiagram,
   OneInsertLoop,
   Callout, ScanSpectrum,
   TieringDiagram, StoragePolicyDiagram, PartitionDiagram, FreeSpaceDiagram, BucketDiagram,
