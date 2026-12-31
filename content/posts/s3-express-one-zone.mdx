@@ -76,6 +76,28 @@ A write has one more job. S3 can’t say “saved” until the data is safe:
 
 **In S3 Express One Zone,** “safe” means stored on several devices in one zone. There is no second or third zone to wait for. That makes the write faster, and it’s also why losing the zone can lose the file. The speed and the risk come from the same choice.
 
+### Follow one file
+
+Here is one small file going into S3 Standard and coming back out. Pieces 1 to 4 are the file itself. P1 and P2 are **parity**: extra pieces calculated from the other four, so that any four of the six are enough to rebuild the file.
+
+Click through the steps:
+
+<OneFileDiagram />
+
+Four plus two is only an example. AWS says S3 [splits objects this way](https://allthingsdistributed.com/2023/07/building-and-operating-a-pretty-big-storage-system.html), but the real numbers can differ.
+
+### Is parity what makes Standard slow?
+
+It’s a natural guess, but the parity maths is a tiny part of the wait.
+
+- **Calculating parity on a write is quick.** I timed it with an open-source library, using the same four-plus-two split. A 4 KB file took less than a hundredth of a millisecond, and a 1 MB file took about one.
+- **Most reads shouldn’t need to rebuild anything.** With the usual kind of parity, the file’s own pieces are stored as they are, so S3 can simply join them. Rebuilding is for when a piece is missing or slow to arrive, and the maths is just as quick.
+- **Waiting for the write to be confirmed does matter.** S3 can’t reply until the pieces are on disks in three zones. The time goes on the network and the disks, not on the parity.
+
+So parity shapes the wait without causing it. It’s the reason one file touches several disks, and the slowest disk that S3 needs sets the pace.
+
+AWS confirms the splitting, the checks and the reply after three zones. It doesn’t publish the time for each step, so where the time goes is my reasoning from how disks and networks behave. AWS also doesn’t say whether Express uses parity inside its one zone.
+
 ### How fast is that in practice?
 
 Turso, a database company, [timed Express](https://aws.amazon.com/blogs/storage/how-turso-built-a-transactional-database-using-amazon-s3-express-one-zone/) with 4 KB files from a server in the same zone. Reads took 3.8 milliseconds on average, and writes took 6.4.

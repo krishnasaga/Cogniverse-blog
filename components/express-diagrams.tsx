@@ -324,3 +324,106 @@ export function ReadPathDiagram() {
 export function WritePathDiagram() {
   return <RequestPath kind="write" />;
 }
+
+type Trip = 'write' | 'read' | 'offline';
+type TripStep = {
+  name: string;
+  text: string;
+  waits: boolean;
+  /** What S3 is holding: nothing, the whole file, or the listed pieces. */
+  holds: 'file' | number[];
+  disks: 'empty' | 'saving' | 'saved';
+};
+const TRIPS: { id: Trip; label: string }[] = [
+  { id: 'write', label: 'Write' },
+  { id: 'read', label: 'Read' },
+  { id: 'offline', label: 'Read with zone A offline' },
+];
+const PIECES = ['1', '2', '3', '4', 'P1', 'P2']; // two per zone, in order
+const TRIP_STEPS: Record<Trip, TripStep[]> = {
+  write: [
+    { name: 'Arrive', waits: false, holds: 'file', disks: 'empty', text: 'S3 checks your permissions and starts a checksum of the file.' },
+    { name: 'Split', waits: false, holds: [0, 1, 2, 3, 4, 5], disks: 'empty', text: 'S3 cuts the file into four pieces and calculates two parity pieces from them.' },
+    { name: 'Save', waits: true, holds: [], disks: 'saving', text: 'the pieces travel to disks in three zones and are written there. Nothing can be confirmed until this is done.' },
+    { name: 'Check', waits: false, holds: [], disks: 'saved', text: 'S3 checks that what it stored still matches what you sent.' },
+    { name: 'Reply', waits: false, holds: [], disks: 'saved', text: 'only now does S3 answer “200 OK”. The file can already survive losing a zone.' },
+  ],
+  read: [
+    { name: 'Ask', waits: false, holds: [], disks: 'saved', text: 'S3 checks your permissions and looks up where the pieces are.' },
+    { name: 'Fetch', waits: true, holds: [0, 1, 2, 3], disks: 'saved', text: 'four pieces come off their disks. S3 waits for the slowest of them.' },
+    { name: 'Join', waits: false, holds: 'file', disks: 'saved', text: 'the four pieces are the file, so S3 only has to put them in order. The parity pieces aren’t used.' },
+    { name: 'Reply', waits: false, holds: 'file', disks: 'saved', text: 'the file is sent to you.' },
+  ],
+  offline: [
+    { name: 'Ask', waits: false, holds: [], disks: 'saved', text: 'S3 looks up the pieces. Pieces 1 and 2 can’t be reached.' },
+    { name: 'Fetch', waits: true, holds: [2, 3, 4, 5], disks: 'saved', text: 'S3 fetches the four pieces that are left, parity included.' },
+    { name: 'Rebuild', waits: false, holds: 'file', disks: 'saved', text: 'this is where parity earns its place. S3 works out pieces 1 and 2 from the other four.' },
+    { name: 'Reply', waits: false, holds: 'file', disks: 'saved', text: 'S3 checks the rebuilt file and sends it to you.' },
+  ],
+};
+
+/** One small file being written to S3 Standard and read back, step by step. */
+export function OneFileDiagram() {
+  const [trip, setTrip] = useState<Trip>('write');
+  const [step, setStep] = useState(0);
+  const steps = TRIP_STEPS[trip];
+  const { name, text, waits, holds, disks } = steps[step];
+  const offline = trip === 'offline';
+  const held = holds === 'file' ? [] : holds;
+  const slot = (i: number) => ({ x: 56 + Math.floor(i / 2) * 232 + (i % 2) * 102, y: 178 });
+  const color = (i: number) => (i > 3 ? 'chtd-cold' : '');
+  return (
+    <figure className="chtd">
+      <Choices label="Choose what happens to the file" options={TRIPS} value={trip} onChange={(t) => { setTrip(t); setStep(0); }} />
+      <Choices label="Choose a step" options={steps.map((s, i) => ({ id: String(i), label: `${i + 1}. ${s.name}` }))} value={String(step)} onChange={(i) => setStep(Number(i))} />
+      <div className="chtd-scroll">
+        <svg viewBox="0 0 760 318" role="img" aria-label={`Step ${step + 1} of ${steps.length}, ${name}: ${text} ${waits ? 'This is where most of the wait is.' : 'This is a small part of the wait.'}`}>
+          <rect className="chtd-box chtd-on" x="24" y="8" width="712" height="84" rx="8" />
+          <text className="chtd-name" x="40" y="46">S3</text>
+          <text className="chtd-note" x="40" y="65">{trip === 'write' ? ['has the file', 'splits it', 'waits', 'checks it', 'replies 200 OK'][step] : ['finds the pieces', 'has the pieces', 'has the file', 'sends the file'][step]}</text>
+          {holds === 'file' && (
+            <g className="chtd-data">
+              <rect x="180" y="30" width="348" height="40" rx="5" />
+              <text x="354" y="54" textAnchor="middle">your file</text>
+            </g>
+          )}
+          {['A', 'B', 'C'].map((zone, i) => {
+            const down = offline && i === 0;
+            return (
+              <g key={zone}>
+                <rect className={`chtd-box ${down ? 'chtd-bad' : ''}`} x={40 + i * 232} y="116" width="216" height="118" rx="8" />
+                <text className="chtd-name" x={56 + i * 232} y="142">{`Zone ${zone}`}</text>
+                <text className="chtd-note" x={240 + i * 232} y="142" textAnchor="end">{down ? 'offline' : disks === 'saving' ? 'saving…' : disks === 'saved' ? 'saved' : 'empty'}</text>
+              </g>
+            );
+          })}
+          {PIECES.map((piece, i) => {
+            const { x, y } = slot(i);
+            const lost = offline && i < 2;
+            const up = held.includes(i);
+            return (
+              <g key={piece}>
+                {disks !== 'empty' && (
+                  <g className={`chtd-data ${color(i)} ${lost || disks === 'saving' ? 'chtd-off' : ''}`}>
+                    <rect x={x} y={y} width="82" height="40" rx="5" />
+                    <text x={x + 41} y={y + 24} textAnchor="middle">{piece}</text>
+                  </g>
+                )}
+                {(up || (disks !== 'empty' && !lost)) && (
+                  <g className={`chtd-data ${color(i)}`} style={{ transform: up ? `translate(${180 + i * 90}px, 30px)` : `translate(${x}px, ${y}px)` }}>
+                    <rect width="82" height="40" rx="5" />
+                    <text x="41" y="24" textAnchor="middle">{piece}</text>
+                  </g>
+                )}
+              </g>
+            );
+          })}
+          <rect className={`chtd-box ${waits ? 'chtd-bad' : ''}`} x="24" y="254" width="712" height="52" rx="8" />
+          <text className="chtd-note" x="40" y="285">Time</text>
+          <text className="chtd-big" x="80" y="285">{waits ? 'Most of the wait is here' : 'A small part of the wait'}</text>
+        </svg>
+      </div>
+      <figcaption className="chtd-result" aria-live="polite"><strong>{name}:</strong> {text}</figcaption>
+    </figure>
+  );
+}
