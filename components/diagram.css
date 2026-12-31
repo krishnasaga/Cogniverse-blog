@@ -51,3 +51,9 @@
   .chtd .chtd-part, .chtd .chtd-read, .chtd .chtd-ask, .chtd .chtd-hop { animation: none; opacity: 0; }
   .chtd .chtd-box, .chtd .chtd-data, .chtd .chtd-data rect, .chtd .chtd-wrap { transition: none; }
 }
+/* One value in a table that is being read: needed (blue) or read for nothing (orange) */
+.chtd .chtd-cell rect { fill: none; stroke: currentColor; stroke-opacity: 0.3; transition: fill 0.25s; }
+.chtd .chtd-cell text { font-size: 12px; opacity: 0.6; }
+.chtd .chtd-cell-used rect { fill: rgba(47, 125, 225, 0.3); stroke: #2f7de1; stroke-opacity: 1; }
+.chtd .chtd-cell-used text { opacity: 1; font-weight: 600; }
+.chtd .chtd-cell-wasted rect { fill: rgba(210, 69, 14, 0.16); stroke: #d2450e; stroke-opacity: 0.7; }
