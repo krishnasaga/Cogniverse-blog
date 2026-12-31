@@ -1,0 +1,212 @@
+---
+title: 'S3 Express One Zone: when is faster S3 worth paying for?'
+description: S3 Express One Zone answers in single-digit milliseconds but costs almost five times as much to store. See how it works, what it costs and when to use it.
+date: 2026-12-31
+category: Engineering
+author: Cogniverse
+art: dial
+---
+
+Amazon S3 is built to hold huge amounts of data cheaply and safely. It isn’t built to answer instantly. AWS says small reads from it take [roughly 100–200 milliseconds](https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html).
+
+That’s fine for a photo or a backup. It hurts when a job reads thousands of small files and waits for each one.
+
+S3 Express One Zone is the storage class for that job. It answers in single-digit milliseconds, and each request costs less. In return, storage costs almost five times as much, and your data lives in a single Availability Zone.
+
+The short version: **use it as a fast workspace for data you read constantly and could rebuild. Keep the permanent copy in S3 Standard.**
+
+## What you get and what you give up
+
+| | S3 Standard | S3 Express One Zone |
+| --- | --- | --- |
+| Time to read a small file | Roughly 100–200 ms | Single-digit ms |
+| Availability Zones | At least 3 | 1, which you choose |
+| Survives losing a zone | Yes | No |
+| Designed availability | 99.99% | 99.95% |
+| Storage, per GB per month | $0.023 | $0.11 |
+| 1,000 uploads (PUT) | $0.005 | $0.00113 |
+| 1,000 downloads (GET) | $0.0004 | $0.00003 |
+| Uploading data, per GB | Free | $0.0032 |
+| Reading data, per GB | Free | $0.0006 |
+| Minimum storage time | None | None |
+
+Prices are for US East (N. Virginia), from the AWS price list published on 14 December 2026. The Standard storage price is for your first 50 TB. Data transfer out to the internet is extra for both. Check the [S3 pricing page](https://aws.amazon.com/s3/pricing/) for your own Region.
+
+Don’t confuse it with **S3 One Zone-IA**. That class also uses one zone, but it’s the cheap option for data you rarely read. Express is the opposite.
+
+## When the speed matters
+
+A few milliseconds saved on one read is nothing. The savings matter when reads happen in a chain, where each one has to finish before the next can start.
+
+Change the number of files, then switch between the two ways of reading them:
+
+<ChainedReadsDiagram />
+
+So before you pay for Express, check whether your reads could run at the same time. If they can, that change may be all you need.
+
+Express helps most when they can’t. Examples are a query engine that reads an index to find out what to read next, or many workers passing small intermediate files to each other.
+
+It helps least with large files. There, most of the time goes on moving the bytes, not on waiting for the first one.
+
+## Why it’s faster
+
+### You choose where the data lives
+
+With S3 Standard, you choose a Region and AWS spreads your data across its zones. With Express, you choose the exact zone. Put the bucket in the same zone as your servers, and requests have less distance to travel.
+
+<ExpressPlacementDiagram />
+
+### Permissions are checked once, not every time
+
+S3 normally checks your permissions on every request. Express uses [sessions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-express-create-session.html) instead. One call checks them and returns a token that works for 5 minutes, and requests in that time reuse it.
+
+<SessionDiagram />
+
+The AWS CLI and SDKs do this for you. You only need to allow the `s3express:CreateSession` action in IAM. A policy that only allows `s3:GetObject` isn’t enough.
+
+### It’s a different kind of bucket
+
+Express data goes in a **directory bucket**. An ordinary bucket has no real folders, only long names with slashes in them. A directory bucket has real directories.
+
+It also handles a lot of traffic. By default, [one bucket allows](https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-buckets-overview.html) up to 200,000 reads and 100,000 writes a second. You don’t need to add random prefixes to spread the load, and [AWS recommends that you don’t](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-express-optimizing-performance-design-patterns.html).
+
+## What it really costs
+
+Express costs more to store and less to request, so the total depends on how hard you use it. This is the monthly cost of 100 GB:
+
+<ExpressCostDiagram />
+
+With 16 KB reads, Express becomes cheaper than Standard at about 24 million reads a month. That sounds like a lot, but it’s only about 9 reads a second, all day and night.
+
+With 1 MB reads, it never becomes cheaper. The fee for each GB read costs more than the cheaper request saves. The line is at **about 600 KB per read**. Above that, you’re paying for speed alone. That can still be a good deal if it makes expensive servers finish sooner.
+
+The other cost to watch is data you forget about. A terabyte left in Express costs $110 a month, against $23 in Standard. Clean up when a job is done.
+
+## When to use it
+
+Good fits:
+
+- **Scratch space** for data jobs, such as the files Spark workers pass to each other.
+- **Machine learning training** that reads the same small files again and again.
+- **A shared cache** in front of S3 Standard. [Mountpoint for Amazon S3](https://aws.amazon.com/about-aws/whats-new/2024/11/mountpoint-amazon-s3-high-performance-shared-cache/) can use Express this way.
+- **Logs and streams** where you keep adding small pieces and need them saved quickly.
+
+Poor fits:
+
+- The only copy of anything you can’t recreate.
+- Files you read a few times a month.
+- Images and downloads for a public website. Directory buckets always block public access.
+- Large files that you read from start to finish.
+
+<Callout>
+Express is designed for eleven nines of durability, but only against failures inside its zone, such as a broken disk or rack. If the zone is destroyed, [the data may be lost](https://aws.amazon.com/blogs/aws/new-amazon-s3-express-one-zone-high-performance-storage-class/). Plan as if you might have to refill the bucket from scratch.
+</Callout>
+
+If you need both speed and safety, you have to build the safety yourself. WarpStream, a streaming service, [writes data to several directory buckets](https://aws.amazon.com/blogs/storage/how-warpstream-enables-cost-effective-low-latency-streaming-with-amazon-s3-express-one-zone) and later moves it to S3 Standard.
+
+## Try it
+
+### Step 1: Find your zone
+
+You need the zone’s ID, such as `use1-az4`. That isn’t the same as its name, such as `us-east-1a`, which can point to different zones in different AWS accounts. This lists both:
+
+```bash
+aws ec2 describe-availability-zones \
+  --region us-east-1 \
+  --query 'AvailabilityZones[].[ZoneName,ZoneId]' \
+  --output table
+```
+
+Pick the zone your servers run in, then check that it’s on the [list of supported zones](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-express-Endpoints.html). Not every zone is. In US East (N. Virginia), only `use1-az4`, `use1-az5` and `use1-az6` are.
+
+### Step 2: Create the bucket
+
+The name must end with the zone ID and `--x-s3`:
+
+```bash
+aws s3api create-bucket \
+  --region us-east-1 \
+  --bucket my-app-hot--use1-az4--x-s3 \
+  --create-bucket-configuration \
+  'Location={Type=AvailabilityZone,Name=use1-az4},Bucket={DataRedundancy=SingleAvailabilityZone,Type=Directory}'
+```
+
+If your servers are in a VPC, add a [gateway endpoint](https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-bucket-az-networking.html) for `com.amazonaws.us-east-1.s3express`. It’s free, and requests no longer need an internet gateway or NAT device. It’s separate from the endpoint you may already have for ordinary S3.
+
+### Step 3: Use it
+
+The usual copy commands work:
+
+```bash
+aws s3 cp batch-0001.json s3://my-app-hot--use1-az4--x-s3/jobs/batch-0001.json
+aws s3 ls s3://my-app-hot--use1-az4--x-s3/jobs/
+```
+
+To fill it from an ordinary bucket in the same Region, copy a whole folder:
+
+```bash
+aws s3 cp --recursive \
+  s3://my-bucket/training-set/ \
+  s3://my-app-hot--use1-az4--x-s3/training-set/
+```
+
+For millions of files, use the [Import option](https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-import-job.html) in the S3 console instead.
+
+## Two things ordinary buckets can’t do
+
+### Add to the end of a file
+
+In an ordinary bucket, adding a line to a log means writing the whole file again. In Express, you can [append](https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-buckets-objects-append.html). Tell S3 how big the file is now, and it adds your data after that point:
+
+```bash
+BUCKET=my-app-hot--use1-az4--x-s3
+
+SIZE=$(aws s3api head-object \
+  --bucket $BUCKET --key logs/app.log \
+  --query ContentLength --output text)
+
+aws s3api put-object \
+  --bucket $BUCKET --key logs/app.log \
+  --body new-lines.log \
+  --write-offset-bytes $SIZE
+```
+
+Each append counts as one upload on your bill, and a file can have up to 10,000 parts. Group small writes together so you don’t reach that limit.
+
+### Rename a file
+
+Ordinary buckets have no rename. You copy the file and delete the original. Express can [rename it in one step](https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-buckets-objects-rename.html), usually in milliseconds, whatever its size:
+
+```bash
+aws s3api rename-object \
+  --bucket my-app-hot--use1-az4--x-s3 \
+  --rename-source logs/app.log \
+  --key logs/app-2026-12-31.log
+```
+
+This suits jobs that write to a temporary name and rename the file once it’s complete, so nobody picks up unfinished work.
+
+## What will surprise you
+
+Directory buckets [leave out a lot](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-express-differences.html) of what ordinary buckets do. Check these before you move a workload:
+
+- **No versioning or replication.** A deleted or overwritten file is gone, and S3 won’t copy the bucket anywhere for you.
+- **No event notifications.** An upload can’t trigger a Lambda function through S3.
+- **`aws s3 sync` doesn’t work.** Use `aws s3 cp --recursive`.
+- **Lists aren’t in alphabetical order.** Code that expects sorted names can break without an error. When you filter a list by prefix, the prefix has to end in `/`.
+- **ETags aren’t MD5 hashes.** If you compare them to check a file, use a checksum such as CRC32 instead.
+- **Quiet buckets go to sleep.** After 90 days without a request, a bucket becomes inactive. The next request wakes it, but reads and writes return a 503 error until it’s ready, typically within a few minutes.
+- **Lifecycle rules can delete files but not move them.** They also need [their own permission](https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-buckets-objects-lifecycle.html) in the bucket policy.
+
+## Wrapping up
+
+S3 Express One Zone isn’t a better S3 Standard. It’s a fast place to work, next to the safe place where your data lives.
+
+Start by measuring. If your job spends its time waiting on many small reads, first try running them at the same time. If they have to happen in order, put a copy of that data in a directory bucket in the same zone as your servers, and measure again. If the difference doesn’t pay for the storage, delete the bucket. There’s no minimum storage time, so a small trial costs very little.
+
+## Further reading
+
+- [S3 Express One Zone and directory buckets](https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-bucket-high-performance.html)
+- [Best practices for S3 Express One Zone performance](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-express-optimizing-performance-design-patterns.html)
+- [How directory buckets differ from ordinary buckets](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-express-differences.html)
+- [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/)
