@@ -1,0 +1,143 @@
+---
+title: Why is ClickHouse so fast at counting a billion rows?
+description: ClickHouse counted the errors in a billion rows in under half a second on four cores. See why, with a row store and a column store reading the same query side by side.
+date: 2026-12-31
+category: Engineering
+author: Cogniverse
+art: watch
+---
+
+I put a billion page views in a ClickHouse table and asked how many had failed:
+
+```sql
+SELECT count() FROM page_views WHERE status = 500;
+```
+
+The answer came back in **0.44 seconds**, on a machine with four cores.
+
+It got there by not reading most of the table. ClickHouse looked at a billion status codes in **one column**, and never touched the other six. Most of the speed starts there.
+
+## Why it’s fast: it reads only what you ask for
+
+Here is that question asked of the same small table, stored in two ways:
+
+<RowsAndColumnsLoop />
+
+**A row store keeps each row together.** Postgres and MySQL normally work this way. To check the status of a row, the database loads the page of data that holds it, and the time, user and address come along too.
+
+**A column store keeps each column together.** ClickHouse saves all the statuses next to each other, apart from everything else. To check them, it reads the statuses and nothing more.
+
+My table has seven columns and takes up 15.4 GB on disk. The status column is 0.47 GB of that, so **97% of the table is never touched**.
+
+To see how much that matters, I made ClickHouse read every column for the same count. It took 8 seconds instead of 0.44.
+
+## Three things that make it faster still
+
+### Similar values pack down small
+
+A status column is the same few numbers repeated: 200, 200, 200, 404, 200. Values like that compress well when they sit side by side. My billion statuses shrank from 2 GB to 0.47 GB, so there was less to read.
+
+### It works in batches
+
+Handling one row at a time means repeating the same small steps a billion times. ClickHouse passes [batches of values](https://clickhouse.com/docs/concepts/why-clickhouse-is-so-fast) through each step of a query instead. Modern processors can also compare several values with a single instruction, and a column of plain numbers suits that well.
+
+### Every core helps
+
+Counting is easy to share. Cut the column into pieces, let each core count its own, then add up the totals:
+
+<SharedCountLoop />
+
+On my machine, one core took 1.1 seconds and four took 0.44. That is 2.5 times faster, not four times, because sharing is never perfect.
+
+## The quickest way to read data is to skip it
+
+ClickHouse keeps a table sorted by the columns you choose in `ORDER BY`. It also keeps [a small index](https://clickhouse.com/docs/guides/best-practices/sparse-primary-indexes) with one entry for every block of about 8,000 rows.
+
+My table is sorted by time. So when I ask about a single day, ClickHouse can see which blocks to open:
+
+```sql
+SELECT count() FROM page_views
+WHERE status = 500
+  AND event_time >= '2026-06-01' AND event_time < '2026-06-02';
+```
+
+It opened 341 blocks out of about 122,000 and answered in **7 milliseconds**.
+
+This only works for columns near the front of the sort order, so sort by what you filter on most.
+
+## What I measured
+
+| Question | Rows read | Time |
+| --- | --- | --- |
+| How many rows are there? | None | 0.001 s |
+| How many errors on one day? | 2.8 million | 0.007 s |
+| How many errors in total? | 1 billion | 0.44 s |
+| How many views from each country? | 1 billion | 0.64 s |
+| How many errors, using one core? | 1 billion | 1.1 s |
+| How many errors, reading every column? | 1 billion | 8.1 s |
+
+<Callout>
+The first row is a shortcut. With no filter, ClickHouse doesn’t count anything. It already knows how many rows it has stored, and [reads the number from its own records](https://clickhouse.com/docs/reference/settings/session-settings/optimize-trivial). If you want to test its speed, add a filter.
+</Callout>
+
+These are typical times from repeated runs on ClickHouse 26.12, with four cores and 15 GB of memory. The data is made up, and most of it was already in memory. The first run of the error count, before that, took 0.77 seconds. The 8-second test shows the cost of reading extra columns. It isn’t a race against Postgres.
+
+## When it’s the wrong tool
+
+The layout that makes counting fast makes other jobs slower:
+
+- **Fetching one whole row.** Its values are spread over every column, so ClickHouse has to collect them from several places. Finding one visitor’s page views took 1.3 seconds the first time, because the table isn’t sorted by visitor. A row store with an index on that column can go almost straight to them.
+- **Changing single rows often.** ClickHouse is built for adding data in large batches, not for editing one record at a time.
+
+That’s why many teams use both: Postgres or MySQL to run the app, and ClickHouse to answer questions about it.
+
+## Try it yourself
+
+This makes a smaller version with 100 million rows. It needs about 2 GB of disk:
+
+```sql title="Create the table and fill it"
+CREATE TABLE page_views
+(
+    event_time DateTime,
+    user_id UInt64,
+    country LowCardinality(String),
+    url String,
+    status UInt16,
+    duration_ms UInt32,
+    bytes_sent UInt32
+)
+ENGINE = MergeTree
+ORDER BY event_time;
+
+INSERT INTO page_views
+SELECT
+    toDateTime('2026-01-01 00:00:00') + intDiv(number * 31, 100),
+    rand64(1) % 50000000,
+    ['US', 'IN', 'GB', 'DE', 'BR'][1 + rand(2) % 5],
+    concat('/articles/', toString(rand(3) % 200000)),
+    multiIf(rand(4) % 1000 < 5, 500, rand(4) % 1000 < 40, 404, 200),
+    rand(5) % 2000,
+    rand(6) % 200000
+FROM numbers(100000000);
+```
+
+Run the error count from the top of this post. `clickhouse-client` prints how many rows and bytes it read under the result. Then see how little of the table that column is:
+
+```sql title="Size of each column on disk"
+SELECT name, formatReadableSize(data_compressed_bytes) AS on_disk
+FROM system.columns
+WHERE database = currentDatabase() AND table = 'page_views'
+ORDER BY data_compressed_bytes DESC;
+```
+
+## Wrapping up
+
+ClickHouse is fast at counting because it avoids work. It reads one column instead of the whole table, packs that column small, skips the blocks it can rule out, and shares what is left between your cores.
+
+You can help it with two habits: **ask only for the columns you need**, and **sort the table by what you filter on**. `SELECT *` throws the biggest advantage away.
+
+## Further reading
+
+- [Why is ClickHouse so fast?](https://clickhouse.com/docs/concepts/why-clickhouse-is-so-fast)
+- [A practical introduction to primary indexes](https://clickhouse.com/docs/guides/best-practices/sparse-primary-indexes)
+- [ClickHouse: Lightning Fast Analytics for Everyone](https://vldb.org/pvldb/vol17/p3731-schulze.pdf), the research paper
