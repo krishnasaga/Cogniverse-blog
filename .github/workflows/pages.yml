@@ -35,6 +35,21 @@ jobs:
       - run: mv out _site && npm run build && mv out _site/blog
         env:
           NEXT_PUBLIC_SITE_URL: https://cogniverse.one/blog
+      # Browsers can hold on to a page from before this update, and it still asks for its own scripts and styles.
+      # Keep those files for two weeks, or that page breaks.
+      - uses: actions/cache@v6
+        with:
+          path: .static-history
+          key: static-history-${{ github.run_id }}
+          restore-keys: static-history-
+      - name: Keep files from earlier builds
+        run: |
+          mkdir -p .static-history/root .static-history/blog
+          find .static-history -type f -mtime +14 -delete
+          cp -r _site/_next/static/. .static-history/root/
+          cp -r _site/blog/_next/static/. .static-history/blog/
+          cp -r .static-history/root/. _site/_next/static/
+          cp -r .static-history/blog/. _site/blog/_next/static/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
