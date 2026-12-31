@@ -1,0 +1,106 @@
+---
+title: Why can adding an index make your database slower?
+description: An index speeds up reads, but every new row has to be written to every index too. See one insert do the extra work, and what six more indexes cost in a real Postgres test.
+date: 2026-12-31
+category: Engineering
+author: Cogniverse
+art: drawer
+---
+
+An index makes finding a row fast. It also makes adding one slower, because the database has to **write to every index on the table**, every time.
+
+In a test on Postgres, adding 200,000 rows took **0.5 seconds** with only a primary key. With six more indexes on the same table, it took **6.7 seconds**.
+
+## Why it’s slower: one insert becomes many writes
+
+An index is a sorted copy of one or more columns, with a pointer back to each full row. A copy is only useful if it’s up to date, so it has to change when the table does.
+
+Here is the same row being added to a table with one index, and to a table with five:
+
+<OneInsertLoop />
+
+**The table is the easy part.** Postgres puts the row wherever there is free space, often at the end.
+
+**Each index is harder.** It’s sorted, so the new entry has only one right place. The database has to find that place, make room if the page is full, and write the entry. Then it does the same for the next index.
+
+Your `INSERT` isn’t finished until all of them are done.
+
+## What it costs
+
+This test added batches of 200,000 rows to an `orders` table that already held more than 10 million:
+
+| Indexes besides the primary key | Time to add 200,000 rows |
+| --- | --- |
+| None | 0.5 s |
+| 1 | 1.2 s |
+| 2 | 2.1 s |
+| 3 | 3.5 s |
+| 4 | 3.8 s |
+| 5 | 6.0 s |
+| 6 | 6.7 s |
+
+The fourth index was cheap for a reason. It was on `created_at`, and new orders always have the latest time, so every entry goes at the end. Customer numbers and emails land all over the index, which is more work.
+
+<Callout>
+**Small inserts feel it less.** When each row was saved on its own, three or more extra indexes cut the rate by about 20 to 35%, not 13 times. Much of that time goes on the round trip and on making each save permanent, and those cost the same however many indexes you have.
+</Callout>
+
+## Updates can pay too
+
+When you update a row, Postgres writes a new version of it. If no indexed column changed and there is room on the same page, it can [leave the indexes alone](https://www.postgresql.org/docs/current/storage-hot.html). This shortcut is called a HOT update.
+
+One index can switch it off. Changing the `status` of 100,000 orders took about **0.2 seconds**. After adding an index on `status`, the same kind of update took **2 to 5 seconds**, because every update now had to add an entry to all the indexes, not only the new one.
+
+So think twice before you index a column that changes often.
+
+## So why index at all?
+
+Because reads can gain far more than writes lose. Finding one customer’s orders among 20 million took **340 milliseconds** without an index and **1.4 milliseconds** with one.
+
+That is a good trade if you run the query often. An index that no query uses has the same cost and gives you nothing back.
+
+## How to keep the cost down
+
+**Find the indexes nobody uses.** Postgres counts how often each one is read:
+
+```sql title="Indexes that have never been used"
+SELECT s.relname AS table_name,
+       s.indexrelname AS index_name,
+       pg_size_pretty(pg_relation_size(s.indexrelid)) AS size
+FROM pg_stat_user_indexes s
+JOIN pg_index i ON i.indexrelid = s.indexrelid
+WHERE s.idx_scan = 0
+  AND NOT i.indisunique
+ORDER BY pg_relation_size(s.indexrelid) DESC;
+```
+
+The query skips unique indexes, because they also stop duplicates. Before you drop anything, make sure the counts cover a normal month, and check your read replicas too. Each server keeps its own counts.
+
+**Let one index do two jobs.** An index on `(customer_id, created_at)` also serves most searches on `customer_id` alone, so you rarely need both.
+
+**Load first, index later.** If you’re filling a new table, [create the indexes after the data is in](https://www.postgresql.org/docs/current/populate.html). Building an index once is faster than updating it for every row.
+
+**Add and remove them without blocking.** A plain `CREATE INDEX` [stops writes to the table](https://www.postgresql.org/docs/current/sql-createindex.html) until it finishes. On a live database, use `CONCURRENTLY`:
+
+```sql title="Add or drop an index while the app keeps writing"
+CREATE INDEX CONCURRENTLY orders_customer_created_idx
+  ON orders (customer_id, created_at);
+
+DROP INDEX CONCURRENTLY orders_old_idx;
+```
+
+## Wrapping up
+
+Every index is a promise to do a little more work on each write, in return for much less work on some reads. Keep the ones your queries use, and drop the rest.
+
+Before you add the next one, ask two things: **which query needs it**, and **how often does this table change?**
+
+## About the test
+
+The times are medians of five runs on Postgres 19.0, with four cores, 15 GB of memory, made-up data and automatic cleanup (autovacuum) turned off. Everything fitted in memory. When indexes outgrow memory, the database may have to fetch pages from disk before it can add to them, so the cost can be higher. The lookup and update times come from three runs each, and the updates ran on a smaller copy of one million rows. Your numbers will differ, but the direction should not.
+
+## Further reading
+
+- [Introduction to indexes](https://www.postgresql.org/docs/current/indexes-intro.html) in the Postgres docs
+- [How indexes affect inserts](https://use-the-index-luke.com/sql/dml/insert), from Use The Index, Luke
+- [The hidden cost of over-indexing](https://www.percona.com/blog/benchmarking-postgresql-the-hidden-cost-of-over-indexing/), a larger benchmark from Percona

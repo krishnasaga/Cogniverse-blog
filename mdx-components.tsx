@@ -2,6 +2,7 @@ import type { MDXComponents } from 'mdx/types';
 import { Callout } from '@/components/callout';
 import { RowsAndColumnsLoop, SharedCountLoop } from '@/components/counting-diagrams';
 import { ChainedReadsDiagram, ExpressCostDiagram, ExpressPlacementDiagram, OneObjectLoop, SessionDiagram } from '@/components/express-diagrams';
+import { OneInsertLoop } from '@/components/index-diagrams';
 import { ScanSpectrum } from '@/components/scan-spectrum';
 import { BucketDiagram, FreeSpaceDiagram, PartitionDiagram, StoragePolicyDiagram } from '@/components/storage-diagrams';
 import { TieringDiagram } from '@/components/tiering-diagram';
@@ -10,6 +11,7 @@ import { TieringDiagram } from '@/components/tiering-diagram';
 const components: MDXComponents = {
   ChainedReadsDiagram, OneObjectLoop, ExpressPlacementDiagram, SessionDiagram, ExpressCostDiagram,
   RowsAndColumnsLoop, SharedCountLoop,
+  OneInsertLoop,
   Callout, ScanSpectrum,
   TieringDiagram, StoragePolicyDiagram, PartitionDiagram, FreeSpaceDiagram, BucketDiagram,
 };
