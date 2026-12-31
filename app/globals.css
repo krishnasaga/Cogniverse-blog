@@ -58,6 +58,7 @@
   .prose ol { @apply list-decimal pl-6; }
   .prose li + li { margin-top: 8px; }
   .prose strong { font-weight: 600; }
+  .prose mark { @apply rounded-[4px] bg-blush px-1 py-0.5 text-ink; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .prose blockquote { @apply font-serif text-[23px] leading-[1.4]; }
   .prose img { @apply h-auto max-w-full rounded-[14px]; }
   .prose hr { @apply my-12 border-line; }

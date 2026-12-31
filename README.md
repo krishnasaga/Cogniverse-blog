@@ -51,6 +51,8 @@ import boat from '../images/my-post/boat.webp';
 <Figure image={boat} alt="What the picture shows.">The caption.</Figure>
 ```
 
+To highlight a key line, wrap it in `<mark>…</mark>`. If it is a whole paragraph, use `<p><mark>…</mark></p>`.
+
 To use a new React component in posts, add it to `mdx-components.tsx`.
 
 ## Still to do
