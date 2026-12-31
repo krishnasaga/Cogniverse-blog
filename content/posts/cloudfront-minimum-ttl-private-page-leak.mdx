@@ -1,0 +1,152 @@
+---
+title: How CloudFront can show one user’s private page to another
+description: A minimum TTL above zero makes CloudFront keep a page even when your server says no-store. See how that leaks private pages, how to check for it and how to fix it.
+date: 2026-12-31
+category: Engineering
+author: Cogniverse
+art: screen
+---
+
+Your server marks the account page `Cache-Control: private, no-store`. That should mean nobody keeps a copy. CloudFront can keep one anyway, and hand it to the next person who asks.
+
+The cause is one number in the cache policy: the **minimum TTL**. If it’s above zero, it beats your header.
+
+## Why it happens
+
+Asha and Ben are both logged in. They open the same address, `/account`, a few seconds apart:
+
+<PrivatePageLoop />
+
+The minimum TTL is the shortest time CloudFront keeps a response. It exists to protect your server from too many requests, so it wins over what the server asks for. AWS says so in [a warning in its docs](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-key-understand-cache-policy.html):
+
+> If your minimum TTL is greater than 0, CloudFront will cache content for at least the duration specified in the cache policy’s minimum TTL, even if the `Cache-Control: no-cache`, `no-store`, or `private` directives are present in the origin headers.
+
+Browsers still obey the header, so Asha’s own browser stores nothing. The copy that leaks is the one in CloudFront.
+
+## Why Ben gets Asha’s copy
+
+Keeping a copy isn’t enough to leak it. CloudFront also has to think that Ben is asking for the same thing as Asha.
+
+It decides that with the **cache key**, which is [the domain and path](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-the-cache-key.html) unless you add more. Two requests with the same key get the same copy. Cookies aren’t in the key by default, so Asha and Ben look identical.
+
+That raises a question: if CloudFront ignores the cookie, how did the server know who Asha was? Because two separate settings are involved:
+
+- **The cache policy** decides what goes in the key.
+- **The origin request policy** decides what else is [sent to your server, but not put in the key](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/controlling-origin-requests.html).
+
+Forward the session cookie with the second one only, and you get the dangerous mix. The server builds a personal page, and CloudFront files it under a shared name.
+
+Try the combinations:
+
+<LeakChecker />
+
+The last button shows a second way to leak. If the server sends no caching header at all, CloudFront uses the default TTL, which is [24 hours unless you change it](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html). A minimum TTL of 0 doesn’t help there. You need the header too.
+
+## The managed policy with a 1-second minimum
+
+You can have this problem without ever typing a minimum TTL. AWS’s ready-made **CachingOptimized** policy has [a minimum of 1 second](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-cache-policies.html), and no cookies in the key. Pair it with the **AllViewer** origin request policy, which forwards every cookie, and you have the mix above.
+
+One second sounds harmless. But every logged-in user calls the same few addresses, such as `/account` or `/api/me`. On a busy site, two of them asking within a second is normal.
+
+It can also happen with no gap at all. When several requests with the same key arrive together, CloudFront sends one to your server and [gives everyone that answer](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorCustomOrigin.html). This is called **request collapsing**. To prevent it, AWS says you need a minimum TTL of 0 *and* a header such as `no-store` or `private`, or the CachingDisabled policy.
+
+This has happened to a real company. In March 2021, Zulip put its chat service behind CloudFront, and [up to 149 users](https://blog.zulip.com/2021/03/20/zulip-cloud-security-incident/) saw a broken view of someone else’s account. Its server was sending `no-store`. Zulip blamed two things: cookies weren’t in the cache key, and CloudFront shared answers between requests that arrived together.
+
+## Check your own setup
+
+### Step 1: Find policies with a minimum above zero
+
+```bash
+aws cloudfront list-cache-policies \
+  --query 'CachePolicyList.Items[?CachePolicy.CachePolicyConfig.MinTTL > `0`].CachePolicy.[Id, CachePolicyConfig.Name, CachePolicyConfig.MinTTL]' \
+  --output table
+```
+
+This includes AWS’s managed policies, so expect CachingOptimized in the list.
+
+### Step 2: See which paths use them
+
+Put in your own distribution ID:
+
+```bash
+aws cloudfront get-distribution-config --id E1234567890ABC \
+  --query 'DistributionConfig.[DefaultCacheBehavior, CacheBehaviors.Items[]][].{Path: PathPattern, Cache: CachePolicyId, Origin: OriginRequestPolicyId}' \
+  --output table
+```
+
+The row with no path is the default behavior, which handles everything the other rows don’t match. Look for a policy ID from Step 1 on any path that serves personal pages.
+
+If `Cache` is empty, that path uses the older cache settings. They have a minimum TTL too, so check it in the console.
+
+### Step 3: Try it with two test accounts
+
+Ask for the same page as two different users, one straight after the other:
+
+```bash
+URL=https://www.example.com/account
+
+for USER_COOKIE in 'session=TEST_USER_A' 'session=TEST_USER_B'; do
+  curl -s -D - -o /dev/null -H "Cookie: $USER_COOKIE" "$URL" \
+    | grep -iE '^(x-cache|age|cache-control):'
+done
+```
+
+`X-Cache: Hit from cloudfront` on a private page means it came from the cache. A `Miss` doesn’t prove you’re safe. In [one published test](https://dev.classmethod.jp/articles/cloudfront-no-store-cached-for-minimum-ttl/) with a 60-second minimum, the first two requests for a `no-store` file were misses and the third was a hit. Run it several times.
+
+## Fix it
+
+**Turn caching off for private paths.** Give them their own behavior with the CachingDisabled policy, and keep forwarding what your server needs:
+
+```yaml title="CloudFormation"
+CacheBehaviors:
+  - PathPattern: /account*
+    TargetOriginId: app
+    ViewerProtocolPolicy: redirect-to-https
+    AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+    CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # CachingDisabled
+    OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3 # AllViewer
+```
+
+If your server is API Gateway or a Lambda function URL, use [AllViewerExceptHostHeader](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-origin-request-policies.html) instead. Those expect their own domain name in the `Host` header.
+
+**Better still, turn it around.** Make CachingDisabled the default behavior, and switch caching on only for paths that are the same for everyone, such as `/assets/*`. Then a private page you forget about is slow, not public.
+
+**Keep sending `private, no-store`.** Browsers and other caches rely on it, and it protects you if someone changes the policy later.
+
+What about adding the session cookie to the cache key? It stops Ben from getting Asha’s copy. But almost nothing is reused, because every user has their own copy, and private pages still sit in the cache. For personal pages, not caching is simpler.
+
+<Callout>
+The same trap exists for APIs that use an `Authorization` header. If you forward it without putting it in the cache key, [AWS warns](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/http-401-unauthorized.html) that CloudFront can serve the same cached response to both authorized and unauthorized viewers.
+</Callout>
+
+## If it’s already leaking
+
+Do these in order:
+
+1. **Change the policy** and wait until the distribution has finished deploying.
+2. **Clear the cache.** Pages already stored [keep the time they were given](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html), so the new policy doesn’t remove them. If you clear first, the old policy can fill the cache again.
+
+    ```bash
+    aws cloudfront create-invalidation \
+      --distribution-id E1234567890ABC --paths '/*'
+    ```
+
+3. **Log everyone out if login cookies could have leaked.** When cookies are forwarded, CloudFront [stores `Set-Cookie` headers](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Cookies.html) with the page and sends them on every hit. Ben may have received Asha’s session, not just their page.
+4. **Work out who was affected.** If you have CloudFront logs, look for `Hit` in the `x-edge-result-type` field on private paths. Collapsed requests are logged as hits too.
+
+Don’t count on the minimum TTL to limit the damage. If your server is unreachable, CloudFront can [keep serving the old copy](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html) unless the page was sent with `stale-if-error=0`.
+
+## Wrapping up
+
+`no-store` is a request, and a minimum TTL above zero overrules it. A leak needs that and one more thing: a cache key that can’t tell your users apart.
+
+So check two settings on every path that shows personal data: **the minimum TTL, and what’s in the key**. If you’re not sure about a path, use CachingDisabled.
+
+I checked these behaviors against the AWS docs in December 2026, not on a live distribution. Run Step 3 on your own site before you rely on it.
+
+## Further reading
+
+- [How long content stays in the CloudFront cache](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html)
+- [How origin request policies and cache policies work together](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-how-origin-request-policies-and-cache-policies-work-together.html)
+- [Avoiding security incidents due to request collapsing](https://wiz.io/blog/preventing-risk-of-request-collapsing-in-web-caching), by Wiz
+- [Zulip’s report on its 2021 incident](https://blog.zulip.com/2021/03/20/zulip-cloud-security-incident/)

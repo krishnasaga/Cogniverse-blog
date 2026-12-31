@@ -37,6 +37,8 @@
 .chtd .chtd-data rect { fill: #cfe0f7; stroke: #2f7de1; stroke-width: 1.25; transition: fill 0.7s, stroke 0.7s, width 0.7s ease-in-out; }
 .chtd .chtd-data text { fill: #1a1a1a; font-size: 12px; }
 .chtd .chtd-data.chtd-cold rect { fill: #dce8bd; stroke: #6a8c12; }
+.chtd .chtd-data.chtd-plain rect { fill: #fff; stroke: #6b7280; }
+.chtd .chtd-data.chtd-leak rect { fill: #f8d9d3; stroke: #ba2207; }
 .chtd .chtd-data.chtd-late rect { fill: #fde6dc; stroke: #d2450e; stroke-dasharray: 4 3; }
 .chtd .chtd-wrap { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 5 4; transition: transform 0.7s ease-in-out; }
 .chtd-slider { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px; font-size: 14px; }
@@ -57,3 +59,7 @@
 .chtd .chtd-cell-used rect { fill: rgba(47, 125, 225, 0.3); stroke: #2f7de1; stroke-opacity: 1; }
 .chtd .chtd-cell-used text { opacity: 1; font-weight: 600; }
 .chtd .chtd-cell-wasted rect { fill: rgba(210, 69, 14, 0.16); stroke: #d2450e; stroke-opacity: 0.7; }
+/* Index entries that move down to make room, and the new entry (orange) that takes the space */
+.chtd .chtd-shift { transition: transform 0.7s ease-in-out; }
+.chtd .chtd-data.chtd-copy rect { fill: #fde6dc; stroke: #d2450e; }
+@media (prefers-reduced-motion: reduce) { .chtd .chtd-shift { transition: none; } }
