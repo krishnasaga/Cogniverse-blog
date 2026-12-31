@@ -2,7 +2,7 @@
 
 // Interactive diagrams for the post on S3 Express One Zone.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Choices, S3Icon } from './diagram-parts';
 
 /** An arrow from x1 to x2 at height y. */
@@ -221,209 +221,153 @@ export function ExpressCostDiagram() {
   );
 }
 
-type StorageClass = 'standard' | 'express';
-type Step = { asks: string[]; done: string; time: string; result: string };
-const CLASSES: { id: StorageClass; label: string }[] = [
-  { id: 'standard', label: 'S3 Standard' },
-  { id: 'express', label: 'S3 Express One Zone' },
+type Spot = 'server' | 's3' | 'zones';
+type LaneStep = { until: number; spot: Spot; status: string };
+type Lane = { name: string; zones: number; time: string; write: LaneStep[]; read: LaneStep[] };
+const TICK = 450; // milliseconds
+const PHASE = 15; // ticks for a write, and the same for a read
+// Each entry says where the object is, and what is going on, until that tick.
+const LANES: Lane[] = [
+  {
+    name: 'S3 Standard',
+    zones: 3,
+    time: 'roughly 100–200 ms',
+    write: [
+      { until: 1, spot: 'server', status: 'Your server sends a file' },
+      { until: 4, spot: 's3', status: 'S3 checks your permissions' },
+      { until: 10, spot: 'zones', status: 'Waiting for disks in three zones…' },
+      { until: PHASE, spot: 'zones', status: 'Saved' },
+    ],
+    read: [
+      { until: 1, spot: 'zones', status: 'Your server asks for the file' },
+      { until: 3, spot: 'zones', status: 'S3 checks your permissions' },
+      { until: 8, spot: 'zones', status: 'Waiting for disks in several zones…' },
+      { until: 10, spot: 's3', status: 'S3 puts the file together' },
+      { until: PHASE, spot: 'server', status: 'Received' },
+    ],
+  },
+  {
+    name: 'S3 Express One Zone',
+    zones: 1,
+    time: 'single-digit ms',
+    write: [
+      { until: 1, spot: 'server', status: 'Your server sends a file' },
+      { until: 2, spot: 's3', status: 'The session is already approved' },
+      { until: 4, spot: 'zones', status: 'Waiting for one zone…' },
+      { until: PHASE, spot: 'zones', status: 'Saved' },
+    ],
+    read: [
+      { until: 1, spot: 'zones', status: 'Your server asks for the file' },
+      { until: 2, spot: 'zones', status: 'The session is already approved' },
+      { until: 3, spot: 's3', status: 'Coming from one zone…' },
+      { until: PHASE, spot: 'server', status: 'Received' },
+    ],
+  },
 ];
-const PATHS: Record<'read' | 'write', Record<StorageClass, Step>> = {
-  read: {
-    standard: {
-      asks: ['Checks permissions', 'on every request'],
-      done: 'Enough pieces have arrived to rebuild the file',
-      time: 'Roughly 100–200 ms',
-      result: 'the pieces come off hard disks, and some may be in other zones. You wait for the slowest piece S3 needs.',
-    },
-    express: {
-      asks: ['Checks the session', 'you already have'],
-      done: 'The data has arrived from one zone',
-      time: 'Single-digit ms',
-      result: 'the data is close to your server, on hardware built for speed, and the full permission check is already done.',
-    },
-  },
-  write: {
-    standard: {
-      asks: ['Checks permissions', 'on every request'],
-      done: 'The pieces are saved in three zones',
-      time: 'Roughly 100–200 ms',
-      result: 'S3 replies only after the data is safely stored on many disks across three zones.',
-    },
-    express: {
-      asks: ['Checks the session', 'you already have'],
-      done: 'The data is saved in one zone',
-      time: 'Single-digit ms',
-      result: 'the data still goes to several devices, but they are all in one zone, so there is no other zone to wait for.',
-    },
-  },
-};
-// How many of the three devices drawn in each zone take part. A read doesn't need every piece.
-const DEVICES: Record<'read' | 'write', Record<StorageClass, number[]>> = {
-  read: { standard: [2, 2, 1], express: [2, 0, 0] },
-  write: { standard: [3, 3, 3], express: [3, 0, 0] },
-};
-
-function RequestPath({ kind }: { kind: 'read' | 'write' }) {
-  const [storageClass, setStorageClass] = useState<StorageClass>('standard');
-  const { label } = CLASSES.find((c) => c.id === storageClass)!;
-  const { asks, done, time, result } = PATHS[kind][storageClass];
-  const read = kind === 'read';
-  const flow = `chtd-line chtd-line-on chtd-flow ${read ? 'chtd-flow-back' : ''}`;
-  return (
-    <figure className="chtd">
-      <Choices label="Choose a storage class" options={CLASSES} value={storageClass} onChange={setStorageClass} />
-      <div className="chtd-scroll">
-        <svg viewBox="0 0 760 318" role="img" aria-label={`A ${kind} in ${label}. ${asks.join(' ')}. The ${kind} is done when: ${done}. ${time}.`}>
-          <rect className="chtd-box chtd-on" x="24" y="83" width="112" height="72" rx="8" />
-          <text className="chtd-name" x="80" y="115" textAnchor="middle">Your server</text>
-          <text className="chtd-note" x="80" y="134" textAnchor="middle">in zone A</text>
-          <path className={flow} d="M136 119H196" />
-          <rect className="chtd-box chtd-on" x="196" y="71" width="156" height="96" rx="8" />
-          <text className="chtd-name" x="274" y="101" textAnchor="middle">S3</text>
-          <text className="chtd-note" x="274" y="123" textAnchor="middle">{asks[0]}</text>
-          <text className="chtd-note" x="274" y="140" textAnchor="middle">{asks[1]}</text>
-
-          {['A', 'B', 'C'].map((zone, i) => {
-            const y = 8 + i * 78;
-            const active = DEVICES[kind][storageClass][i];
-            return (
-              <g key={zone}>
-                {active > 0 && <path className={flow} d={`M352 119C392 119 392 ${y + 33} 432 ${y + 33}`} />}
-                <g className={active ? '' : 'chtd-off'}>
-                  <rect className={`chtd-box ${active ? '' : 'chtd-dash'}`} x="432" y={y} width="304" height="66" rx="8" />
-                  <text className="chtd-name" x="448" y={y + 30}>{`Zone ${zone}`}</text>
-                  <text className="chtd-note" x="448" y={y + 48}>{!active ? 'not used' : storageClass === 'standard' ? 'hard disks' : 'fast hardware'}</text>
-                  {active > 0 && [0, 1, 2].map((d) => (
-                    <g key={d} className={`chtd-data ${storageClass === 'express' ? 'chtd-cold' : ''} ${d < active ? '' : 'chtd-off'}`}>
-                      <rect x={544 + d * 60} y={y + 15} width="52" height="36" rx="5" />
-                      <text x={570 + d * 60} y={y + 37} textAnchor="middle">{storageClass === 'standard' ? 'piece' : 'data'}</text>
-                    </g>
-                  ))}
-                </g>
-              </g>
-            );
-          })}
-
-          <rect className="chtd-box" x="24" y="246" width="712" height="60" rx="8" />
-          <text className="chtd-note" x="40" y="281">Done when</text>
-          <text className="chtd-name" x="112" y="281">{done}</text>
-          <text className="chtd-big" x="720" y="281" textAnchor="end">{time}</text>
-        </svg>
-      </div>
-      <figcaption className="chtd-result" aria-live="polite"><strong>{label}:</strong> {result} The number of devices is simplified.</figcaption>
-    </figure>
-  );
-}
-
-/** What S3 has to do before a read comes back. */
-export function ReadPathDiagram() {
-  return <RequestPath kind="read" />;
-}
-
-/** What S3 has to do before it confirms a write. */
-export function WritePathDiagram() {
-  return <RequestPath kind="write" />;
-}
-
-type Trip = 'write' | 'read' | 'offline';
-type TripStep = {
-  name: string;
-  text: string;
-  waits: boolean;
-  /** What S3 is holding: nothing, the whole file, or the listed pieces. */
-  holds: 'file' | number[];
-  disks: 'empty' | 'saving' | 'saved';
-};
-const TRIPS: { id: Trip; label: string }[] = [
+type Phase = 'write' | 'read';
+const PHASES: { id: Phase; label: string }[] = [
   { id: 'write', label: 'Write' },
   { id: 'read', label: 'Read' },
-  { id: 'offline', label: 'Read with zone A offline' },
 ];
-const PIECES = ['1', '2', '3', '4', 'P1', 'P2']; // two per zone, in order
-const TRIP_STEPS: Record<Trip, TripStep[]> = {
-  write: [
-    { name: 'Arrive', waits: false, holds: 'file', disks: 'empty', text: 'S3 checks your permissions and starts a checksum of the file.' },
-    { name: 'Split', waits: false, holds: [0, 1, 2, 3, 4, 5], disks: 'empty', text: 'S3 cuts the file into four pieces and calculates two parity pieces from them.' },
-    { name: 'Save', waits: true, holds: [], disks: 'saving', text: 'the pieces travel to disks in three zones and are written there. Nothing can be confirmed until this is done.' },
-    { name: 'Check', waits: false, holds: [], disks: 'saved', text: 'S3 checks that what it stored still matches what you sent.' },
-    { name: 'Reply', waits: false, holds: [], disks: 'saved', text: 'only now does S3 answer “200 OK”. The file can already survive losing a zone.' },
-  ],
-  read: [
-    { name: 'Ask', waits: false, holds: [], disks: 'saved', text: 'S3 checks your permissions and looks up where the pieces are.' },
-    { name: 'Fetch', waits: true, holds: [0, 1, 2, 3], disks: 'saved', text: 'four pieces come off their disks. S3 waits for the slowest of them.' },
-    { name: 'Join', waits: false, holds: 'file', disks: 'saved', text: 'the four pieces are the file, so S3 only has to put them in order. The parity pieces aren’t used.' },
-    { name: 'Reply', waits: false, holds: 'file', disks: 'saved', text: 'the file is sent to you.' },
-  ],
-  offline: [
-    { name: 'Ask', waits: false, holds: [], disks: 'saved', text: 'S3 looks up the pieces. Pieces 1 and 2 can’t be reached.' },
-    { name: 'Fetch', waits: true, holds: [2, 3, 4, 5], disks: 'saved', text: 'S3 fetches the four pieces that are left, parity included.' },
-    { name: 'Rebuild', waits: false, holds: 'file', disks: 'saved', text: 'this is where parity earns its place. S3 works out pieces 1 and 2 from the other four.' },
-    { name: 'Reply', waits: false, holds: 'file', disks: 'saved', text: 'S3 checks the rebuilt file and sends it to you.' },
-  ],
-};
 
-/** One small file being written to S3 Standard and read back, step by step. */
-export function OneFileDiagram() {
-  const [trip, setTrip] = useState<Trip>('write');
-  const [step, setStep] = useState(0);
-  const steps = TRIP_STEPS[trip];
-  const { name, text, waits, holds, disks } = steps[step];
-  const offline = trip === 'offline';
-  const held = holds === 'file' ? [] : holds;
-  const slot = (i: number) => ({ x: 56 + Math.floor(i / 2) * 232 + (i % 2) * 102, y: 178 });
-  const color = (i: number) => (i > 3 ? 'chtd-cold' : '');
+/** One object written and read back in both classes, over and over. */
+export function OneObjectLoop() {
+  const figure = useRef<HTMLElement>(null);
+  const [tick, setTick] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPlaying(false);
+      setTick(PHASE - 1);
+    }
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    if (figure.current) observer.observe(figure.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!playing || !visible) return;
+    const timer = setInterval(() => setTick((t) => (t + 1) % (PHASE * 2)), TICK);
+    return () => clearInterval(timer);
+  }, [playing, visible]);
+
+  const phase: Phase = tick < PHASE ? 'write' : 'read';
+  const now = tick % PHASE;
+  // While paused, the buttons show the end of a write or read, because nothing would move.
+  const jump = (id: Phase) => setTick((id === 'write' ? 0 : PHASE) + (playing ? 0 : PHASE - 1));
   return (
-    <figure className="chtd">
-      <Choices label="Choose what happens to the file" options={TRIPS} value={trip} onChange={(t) => { setTrip(t); setStep(0); }} />
-      <Choices label="Choose a step" options={steps.map((s, i) => ({ id: String(i), label: `${i + 1}. ${s.name}` }))} value={String(step)} onChange={(i) => setStep(Number(i))} />
-      <div className="chtd-scroll">
-        <svg viewBox="0 0 760 318" role="img" aria-label={`Step ${step + 1} of ${steps.length}, ${name}: ${text} ${waits ? 'This is where most of the wait is.' : 'This is a small part of the wait.'}`}>
-          <rect className="chtd-box chtd-on" x="24" y="8" width="712" height="84" rx="8" />
-          <text className="chtd-name" x="40" y="46">S3</text>
-          <text className="chtd-note" x="40" y="65">{trip === 'write' ? ['has the file', 'splits it', 'waits', 'checks it', 'replies 200 OK'][step] : ['finds the pieces', 'has the pieces', 'has the file', 'sends the file'][step]}</text>
-          {holds === 'file' && (
-            <g className="chtd-data">
-              <rect x="180" y="30" width="348" height="40" rx="5" />
-              <text x="354" y="54" textAnchor="middle">your file</text>
-            </g>
-          )}
-          {['A', 'B', 'C'].map((zone, i) => {
-            const down = offline && i === 0;
+    <figure className="chtd" ref={figure}>
+      <div className="chtd-player">
+        <Choices label="Jump to a write or a read" options={PHASES} value={phase} onChange={jump} />
+        <div className="chtd-buttons">
+          <button type="button" onClick={() => setPlaying(!playing)}>{playing ? 'Pause' : 'Play'}</button>
+        </div>
+      </div>
+      <div className="chtd-fit">
+        <svg viewBox="0 0 480 388" role="img" aria-label="An animation of one file being written and then read. In S3 Standard, S3 checks permissions and waits for disks in three zones. In S3 Express One Zone, the session is already approved and only one zone is involved, so it finishes much sooner.">
+          {LANES.map((lane, l) => {
+            const top = l * 200;
+            const { spot, status } = lane[phase].find((m) => now < m.until)!;
+            const done = status === 'Saved' || status === 'Received';
+            const stored = phase === 'read' || status === 'Saved';
+            const color = lane.zones === 1 ? 'chtd-cold' : '';
+            const blocks = lane.zones === 1 ? 2 : 3;
+            // Express keeps its data on several devices in one zone. Standard uses all three zones.
+            const slot = (i: number) => (lane.zones === 1 ? { x: 346 + i * 62, y: top + 41 } : { x: 408, y: top + 41 + i * 48 });
+            const place = (i: number) => (spot === 'zones' ? slot(i) : { x: spot === 's3' ? 152 : 24, y: top + 106 });
             return (
-              <g key={zone}>
-                <rect className={`chtd-box ${down ? 'chtd-bad' : ''}`} x={40 + i * 232} y="116" width="216" height="118" rx="8" />
-                <text className="chtd-name" x={56 + i * 232} y="142">{`Zone ${zone}`}</text>
-                <text className="chtd-note" x={240 + i * 232} y="142" textAnchor="end">{down ? 'offline' : disks === 'saving' ? 'saving…' : disks === 'saved' ? 'saved' : 'empty'}</text>
+              <g key={lane.name}>
+                <text className="chtd-big" x="4" y={top + 20}>{lane.name}</text>
+                <text className={done ? 'chtd-name' : 'chtd-note'} x="476" y={top + 20} textAnchor="end">{done ? `${status}: ${lane.time}` : status}</text>
+
+                <path className="chtd-line" d={`M100 ${top + 104}H132`} />
+                <rect className={`chtd-box ${spot === 'server' ? 'chtd-on' : ''}`} x="4" y={top + 62} width="96" height="84" rx="8" />
+                <text className="chtd-name" x="52" y={top + 88} textAnchor="middle">Your server</text>
+                <rect className={`chtd-box ${spot === 's3' ? 'chtd-on' : ''}`} x="132" y={top + 62} width="96" height="84" rx="8" />
+                <text className="chtd-name" x="180" y={top + 88} textAnchor="middle">S3</text>
+
+                {['A', 'B', 'C'].map((zone, i) => {
+                  const y = top + 34 + i * 48;
+                  const used = i < lane.zones;
+                  return (
+                    <g key={zone} className={used ? '' : 'chtd-off'}>
+                      {used && <path className="chtd-line" d={`M228 ${top + 104}C248 ${top + 104} 248 ${y + 20} 268 ${y + 20}`} />}
+                      <rect className={`chtd-box ${used ? (stored ? 'chtd-on' : '') : 'chtd-dash'}`} x="268" y={y} width="208" height="40" rx="8" />
+                      <text className="chtd-name" x="280" y={y + 25}>{`Zone ${zone}`}</text>
+                      {!used && <text className="chtd-note" x="464" y={y + 25} textAnchor="end">not used</text>}
+                    </g>
+                  );
+                })}
+
+                {Array.from({ length: blocks }, (_, i) => {
+                  const { x, y } = slot(i);
+                  const at = place(i);
+                  const word = spot === 'zones' ? 'data' : 'file';
+                  return (
+                    <g key={i}>
+                      {phase === 'read' && (
+                        <g className={`chtd-data ${color}`}>
+                          <rect x={x} y={y} width="56" height="26" rx="5" />
+                          <text x={x + 28} y={y + 17} textAnchor="middle">data</text>
+                        </g>
+                      )}
+                      <g className={`chtd-data ${color}`} style={{ transform: `translate(${at.x}px, ${at.y}px)` }}>
+                        <rect width="56" height="26" rx="5" />
+                        <text x="28" y="17" textAnchor="middle">{word}</text>
+                      </g>
+                    </g>
+                  );
+                })}
               </g>
             );
           })}
-          {PIECES.map((piece, i) => {
-            const { x, y } = slot(i);
-            const lost = offline && i < 2;
-            const up = held.includes(i);
-            return (
-              <g key={piece}>
-                {disks !== 'empty' && (
-                  <g className={`chtd-data ${color(i)} ${lost || disks === 'saving' ? 'chtd-off' : ''}`}>
-                    <rect x={x} y={y} width="82" height="40" rx="5" />
-                    <text x={x + 41} y={y + 24} textAnchor="middle">{piece}</text>
-                  </g>
-                )}
-                {(up || (disks !== 'empty' && !lost)) && (
-                  <g className={`chtd-data ${color(i)}`} style={{ transform: up ? `translate(${180 + i * 90}px, 30px)` : `translate(${x}px, ${y}px)` }}>
-                    <rect width="82" height="40" rx="5" />
-                    <text x="41" y="24" textAnchor="middle">{piece}</text>
-                  </g>
-                )}
-              </g>
-            );
-          })}
-          <rect className={`chtd-box ${waits ? 'chtd-bad' : ''}`} x="24" y="254" width="712" height="52" rx="8" />
-          <text className="chtd-note" x="40" y="285">Time</text>
-          <text className="chtd-big" x="80" y="285">{waits ? 'Most of the wait is here' : 'A small part of the wait'}</text>
         </svg>
       </div>
-      <figcaption className="chtd-result" aria-live="polite"><strong>{name}:</strong> {text}</figcaption>
+      <figcaption className="chtd-result">
+        <strong>One file, {phase === 'write' ? 'being written' : 'being read'}.</strong> Slowed down so you can follow it, and not to scale.
+      </figcaption>
     </figure>
   );
 }
