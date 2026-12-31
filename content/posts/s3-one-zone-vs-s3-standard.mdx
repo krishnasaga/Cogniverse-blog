@@ -1,0 +1,213 @@
+---
+title: 'S3 One Zone vs S3 Standard: what you give up for the lower price'
+description: S3 One Zone-IA costs less than half as much to store as S3 Standard. See what that saves, what it risks, and which data belongs in each.
+date: 2026-12-31
+category: Engineering
+author: Cogniverse
+art: drawer
+---
+
+When you upload a file to Amazon S3 without choosing a storage class, it goes into S3 Standard. You can choose S3 One Zone-IA instead and pay less than half as much for storage. The upload and download commands stay the same, and files still open in milliseconds.
+
+There are two catches. The data lives in one location instead of at least three, and you pay a fee each time you read it. This post explains both, so you can tell which of your files belong where.
+
+The short version: **use One Zone-IA for data you can recreate and rarely read. Use S3 Standard for everything else until you have a reason to change.**
+
+## Which One Zone do you mean?
+
+Two S3 storage classes have “One Zone” in their name, and they do opposite jobs:
+
+| | S3 One Zone-IA | S3 Express One Zone |
+| --- | --- | --- |
+| Built for | Cheap storage for data you rarely read | Very fast access to data you read all the time |
+| Storage price per GB per month | $0.01 | $0.11 |
+| Where it lives | An ordinary S3 bucket | A separate type called a directory bucket |
+
+This post is about **One Zone-IA**, the cheap one. IA stands for infrequent access. If you need single-digit millisecond reads for a busy workload, look at [S3 Express One Zone](https://docs.aws.amazon.com/AmazonS3/latest/userguide/directory-bucket-high-performance.html) instead.
+
+## What a zone is
+
+An AWS Region, such as US East (N. Virginia), is split into Availability Zones. Each zone is one or more data centers with its own power and networking, set apart from the others so that a fire or flood in one shouldn’t reach the next.
+
+S3 Standard spreads every object across at least three zones. One Zone-IA keeps it in one. Pick a class below, then see what happens when something goes wrong in zone A:
+
+<ZoneDiagram />
+
+Being offline and being destroyed are different problems. If the zone is offline, One Zone-IA data comes back when the zone does. If the zone is destroyed, the data is gone.
+
+### It has happened
+
+In March 2026, data centers in the AWS Region in the UAE were physically damaged. In September, AWS said it was [unable to restore data held only in one of its zones](https://outagedeck.com/incidents/aws-increased-error-rates-uae-2026-03-01).
+
+The same incident shows the limit of S3 Standard. S3 kept working after the first zone went down, but error rates rose sharply once a second zone was hit. Three zones protect you from losing one. For data your business can’t lose, keep a copy in another Region as well.
+
+## Why both classes promise eleven nines
+
+AWS designs both classes for 99.999999999% durability, which makes them look equally safe. They aren’t. For One Zone-IA, AWS adds that the data is [not resilient to the loss of the Availability Zone](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html).
+
+So One Zone-IA protects you well when a disk fails, because the data is on several devices. It doesn’t protect you when the building does.
+
+Neither class protects you from yourself. If you delete or overwrite an object, S3 does what you asked, in however many zones it has. That is what versioning and backups are for.
+
+## The two side by side
+
+| | S3 Standard | S3 One Zone-IA |
+| --- | --- | --- |
+| Availability Zones | At least 3 | 1 |
+| Survives losing a zone | Yes | No |
+| Designed availability | 99.99% | 99.5% |
+| Speed of first byte | Milliseconds | Milliseconds |
+| Storage, per GB per month | $0.023 | $0.01 |
+| Reading data, per GB | Free | $0.01 |
+| 1,000 uploads (PUT) | $0.005 | $0.01 |
+| 1,000 downloads (GET) | $0.0004 | $0.001 |
+| Minimum storage time | None | 30 days |
+| Minimum billed size | None | 128 KB per object |
+
+Over a year, 99.99% allows for about 53 minutes when objects can’t be reached. 99.5% allows for almost 44 hours. These are design targets, not forecasts.
+
+Prices are for US East (N. Virginia), from the AWS price list published on 14 December 2026. The Standard price is for your first 50 TB. Data transfer out to the internet is extra for both, so check the [S3 pricing page](https://aws.amazon.com/s3/pricing/) for your own Region.
+
+## When the cheaper class costs more
+
+One Zone-IA is only cheaper if you use it the way it’s meant to be used. There are three ways to lose the savings.
+
+### Reading it often
+
+Storing 1,000 GB costs $23 a month in Standard and $10 in One Zone-IA. Every GB you read from One Zone-IA then adds a cent. Drag the slider to see when that adds up:
+
+<RetrievalCostDiagram />
+
+The break-even point is 1,300 GB. In other words, if you read all of your data more than about 1.3 times a month, Standard is cheaper. If you read a tenth of it, One Zone-IA costs less than half as much.
+
+The middle bar is worth a look too. **S3 Standard-IA** has the same read fee, but keeps data in at least three zones. It costs $12.50 to store the same 1,000 GB. If the data matters and you rarely read it, that extra $2.50 buys back the protection you lose with One Zone-IA.
+
+### Storing lots of small files
+
+One Zone-IA bills every object as if it were at least 128 KB. This is the monthly storage cost of a million files:
+
+| Size of each file | S3 Standard | S3 One Zone-IA |
+| --- | --- | --- |
+| 16 KB | $0.37 | $1.28 |
+| 64 KB | $1.47 | $1.28 |
+| 128 KB | $2.94 | $1.28 |
+| 1 MB | $23.00 | $10.00 |
+
+Below about 56 KB, Standard is cheaper even if you never read the files. Between there and a few hundred KB, the savings are so small that the request fees can wipe them out.
+
+### Deleting it early
+
+Every object is billed for at least 30 days. If you delete or overwrite a file after 3 days, you still pay for the other 27. That makes One Zone-IA a poor place for temporary files and for anything that changes every day.
+
+## Which one should you use?
+
+Ask two questions. Could you recreate the data if it vanished? And do you read it more than about once a month?
+
+| | Read often | Read rarely |
+| --- | --- | --- |
+| **You can’t recreate it** | S3 Standard | S3 Standard-IA |
+| **You can recreate it** | S3 Standard | **S3 One Zone-IA** |
+
+One Zone-IA fits in one box out of four. Good examples of what goes there:
+
+- Thumbnails and resized images, when you keep the originals somewhere safer.
+- Transcoded copies of videos.
+- Reports and exports you could generate again.
+- A second copy of data whose main copy is in another Region. AWS [suggests this use](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html) for cross-Region replicas.
+
+Keep these out of it:
+
+- The only copy of anything, such as customer uploads or database backups.
+- Files your website needs on every page load.
+- Data that is possible to recreate, but would take days you don’t have during an outage.
+
+<Callout>
+“Can we recreate it?” is a question about your worst day. Losing a zone would take all of those files at once, so ask how long it would take to rebuild every one of them.
+</Callout>
+
+## How to use One Zone-IA
+
+You choose a storage class for each object, not for the whole bucket. One bucket can hold both.
+
+### For new files
+
+Add `--storage-class` when you upload:
+
+```bash
+aws s3 cp cat.webp s3://my-bucket/thumbnails/cat.webp \
+  --storage-class ONEZONE_IA
+```
+
+You have to say so on every upload. A bucket can have a [default storage class](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-default-storage-class.html), but One Zone-IA isn’t one of the options.
+
+To check which class a file is in:
+
+```bash
+aws s3api head-object \
+  --bucket my-bucket \
+  --key thumbnails/cat.webp \
+  --query StorageClass
+```
+
+This prints `"ONEZONE_IA"`. For a file in S3 Standard it prints `null`, because S3 leaves the class out of its answer.
+
+### For files you already have
+
+A lifecycle rule can move them for you. Save this as `lifecycle.json`:
+
+```json title="lifecycle.json"
+{
+  "Rules": [
+    {
+      "ID": "thumbnails-to-one-zone-ia",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "thumbnails/" },
+      "Transitions": [
+        { "Days": 0, "StorageClass": "ONEZONE_IA" }
+      ]
+    }
+  ]
+}
+```
+
+Then apply it:
+
+```bash
+aws s3api put-bucket-lifecycle-configuration \
+  --bucket my-bucket \
+  --lifecycle-configuration file://lifecycle.json
+```
+
+This command replaces every lifecycle rule on the bucket. If you already have some, add the new rule to them instead of applying this file on its own.
+
+A few things to know first:
+
+- **You no longer have to wait 30 days.** Older guides say objects must spend 30 days in Standard first. AWS [removed that limit in July 2026](https://aws.amazon.com/about-aws/whats-new/2026/07/s3-removes-30-day-transitions-standard-ia-one-zone-ia/), so `"Days": 0` works. The 30-day minimum charge still applies after the move.
+- **Small files stay put.** By default, lifecycle rules [skip objects under 128 KB](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html).
+- **Moving costs money.** It’s $0.01 per 1,000 objects. For a million 1 MB files, that is $10 once, to save $13 a month.
+
+### Changing your mind
+
+Lifecycle rules only move data towards colder storage, so they can’t bring a file back to Standard. Copy the file over itself instead:
+
+```bash
+aws s3 cp \
+  s3://my-bucket/thumbnails/cat.webp \
+  s3://my-bucket/thumbnails/cat.webp \
+  --storage-class STANDARD
+```
+
+You pay the read fee for the copy, and the rest of the 30 days if the file hasn’t been there that long. Remove the lifecycle rule first, or it will move the file again.
+
+## Wrapping up
+
+S3 Standard and One Zone-IA feel the same to use. The difference is what happens when a zone fails, and what you pay to read.
+
+Start with Standard. When a pile of data gets large, ask whether you could recreate it and how often anyone reads it. If the answers are “yes” and “hardly ever”, One Zone-IA will cut its storage bill by more than half. If you hesitate on the first one, choose Standard-IA.
+
+## Further reading
+
+- [Understanding and managing S3 storage classes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html)
+- [Transitioning objects with S3 Lifecycle](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html)
+- [Setting the storage class of an object](https://docs.aws.amazon.com/AmazonS3/latest/userguide/sc-howtoset.html)
+- [Amazon S3 pricing](https://aws.amazon.com/s3/pricing/)
