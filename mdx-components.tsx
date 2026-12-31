@@ -1,4 +1,5 @@
 import type { MDXComponents } from 'mdx/types';
+import { LeakChecker, PrivatePageLoop } from '@/components/private-page-diagrams';
 import { Callout } from '@/components/callout';
 import { RowsAndColumnsLoop, SharedCountLoop } from '@/components/counting-diagrams';
 import { ChainedReadsDiagram, ExpressCostDiagram, ExpressPlacementDiagram, OneObjectLoop, SessionDiagram } from '@/components/express-diagrams';
@@ -8,6 +9,7 @@ import { TieringDiagram } from '@/components/tiering-diagram';
 
 /** Components that every post can use without importing them. */
 const components: MDXComponents = {
+  PrivatePageLoop, LeakChecker,
   ChainedReadsDiagram, OneObjectLoop, ExpressPlacementDiagram, SessionDiagram, ExpressCostDiagram,
   RowsAndColumnsLoop, SharedCountLoop,
   Callout, ScanSpectrum,
