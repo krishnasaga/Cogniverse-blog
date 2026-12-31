@@ -4,6 +4,7 @@ import { Callout } from '@/components/callout';
 import { RowsAndColumnsLoop, SharedCountLoop } from '@/components/counting-diagrams';
 import { ExpiryLoop, LinkLifeDiagram } from '@/components/expiry-diagrams';
 import { ChainedReadsDiagram, ExpressCostDiagram, ExpressPlacementDiagram, OneObjectLoop, SessionDiagram } from '@/components/express-diagrams';
+import { Figure } from '@/components/figure';
 import { OneInsertLoop } from '@/components/index-diagrams';
 import { ScanSpectrum } from '@/components/scan-spectrum';
 import { BucketDiagram, FreeSpaceDiagram, PartitionDiagram, StoragePolicyDiagram } from '@/components/storage-diagrams';
@@ -16,7 +17,7 @@ const components: MDXComponents = {
   RowsAndColumnsLoop, SharedCountLoop,
   ExpiryLoop, LinkLifeDiagram,
   OneInsertLoop,
-  Callout, ScanSpectrum,
+  Callout, Figure, ScanSpectrum,
   TieringDiagram, StoragePolicyDiagram, PartitionDiagram, FreeSpaceDiagram, BucketDiagram,
 };
 

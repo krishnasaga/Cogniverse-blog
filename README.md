@@ -43,6 +43,14 @@ Optional settings:
 The LED bar beside a post fills up as people read. It is taller for longer posts, and needs no setup.
 
 Give a code block a caption with ```` ```sql title="Find the user" ````.
+For a picture, put the file in `content/images/<post>`, import it below the settings block, and show it with a caption:
+
+```mdx
+import boat from '../images/my-post/boat.webp';
+
+<Figure image={boat} alt="What the picture shows.">The caption.</Figure>
+```
+
 To use a new React component in posts, add it to `mdx-components.tsx`.
 
 ## Still to do
