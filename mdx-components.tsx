@@ -8,6 +8,7 @@ import { Figure } from '@/components/figure';
 import { OneInsertLoop } from '@/components/index-diagrams';
 import { ScanSpectrum } from '@/components/scan-spectrum';
 import { BucketDiagram, FreeSpaceDiagram, PartitionDiagram, StoragePolicyDiagram } from '@/components/storage-diagrams';
+import { StrangeAttractor } from '@/components/strange-attractor';
 import { TieringDiagram } from '@/components/tiering-diagram';
 
 /** Components that every post can use without importing them. */
@@ -17,7 +18,7 @@ const components: MDXComponents = {
   RowsAndColumnsLoop, SharedCountLoop,
   ExpiryLoop, LinkLifeDiagram,
   OneInsertLoop,
-  Callout, Figure, ScanSpectrum,
+  Callout, Figure, ScanSpectrum, StrangeAttractor,
   TieringDiagram, StoragePolicyDiagram, PartitionDiagram, FreeSpaceDiagram, BucketDiagram,
 };
 
