@@ -220,3 +220,107 @@ export function ExpressCostDiagram() {
     </figure>
   );
 }
+
+type StorageClass = 'standard' | 'express';
+type Step = { asks: string[]; done: string; time: string; result: string };
+const CLASSES: { id: StorageClass; label: string }[] = [
+  { id: 'standard', label: 'S3 Standard' },
+  { id: 'express', label: 'S3 Express One Zone' },
+];
+const PATHS: Record<'read' | 'write', Record<StorageClass, Step>> = {
+  read: {
+    standard: {
+      asks: ['Checks permissions', 'on every request'],
+      done: 'Enough pieces have arrived to rebuild the file',
+      time: 'Roughly 100–200 ms',
+      result: 'the pieces come off hard disks, and some may be in other zones. You wait for the slowest piece S3 needs.',
+    },
+    express: {
+      asks: ['Checks the session', 'you already have'],
+      done: 'The data has arrived from one zone',
+      time: 'Single-digit ms',
+      result: 'the data is close to your server, on hardware built for speed, and the full permission check is already done.',
+    },
+  },
+  write: {
+    standard: {
+      asks: ['Checks permissions', 'on every request'],
+      done: 'The pieces are saved in three zones',
+      time: 'Roughly 100–200 ms',
+      result: 'S3 replies only after the data is safely stored on many disks across three zones.',
+    },
+    express: {
+      asks: ['Checks the session', 'you already have'],
+      done: 'The data is saved in one zone',
+      time: 'Single-digit ms',
+      result: 'the data still goes to several devices, but they are all in one zone, so there is no other zone to wait for.',
+    },
+  },
+};
+// How many of the three devices drawn in each zone take part. A read doesn't need every piece.
+const DEVICES: Record<'read' | 'write', Record<StorageClass, number[]>> = {
+  read: { standard: [2, 2, 1], express: [2, 0, 0] },
+  write: { standard: [3, 3, 3], express: [3, 0, 0] },
+};
+
+function RequestPath({ kind }: { kind: 'read' | 'write' }) {
+  const [storageClass, setStorageClass] = useState<StorageClass>('standard');
+  const { label } = CLASSES.find((c) => c.id === storageClass)!;
+  const { asks, done, time, result } = PATHS[kind][storageClass];
+  const read = kind === 'read';
+  const flow = `chtd-line chtd-line-on chtd-flow ${read ? 'chtd-flow-back' : ''}`;
+  return (
+    <figure className="chtd">
+      <Choices label="Choose a storage class" options={CLASSES} value={storageClass} onChange={setStorageClass} />
+      <div className="chtd-scroll">
+        <svg viewBox="0 0 760 318" role="img" aria-label={`A ${kind} in ${label}. ${asks.join(' ')}. The ${kind} is done when: ${done}. ${time}.`}>
+          <rect className="chtd-box chtd-on" x="24" y="83" width="112" height="72" rx="8" />
+          <text className="chtd-name" x="80" y="115" textAnchor="middle">Your server</text>
+          <text className="chtd-note" x="80" y="134" textAnchor="middle">in zone A</text>
+          <path className={flow} d="M136 119H196" />
+          <rect className="chtd-box chtd-on" x="196" y="71" width="156" height="96" rx="8" />
+          <text className="chtd-name" x="274" y="101" textAnchor="middle">S3</text>
+          <text className="chtd-note" x="274" y="123" textAnchor="middle">{asks[0]}</text>
+          <text className="chtd-note" x="274" y="140" textAnchor="middle">{asks[1]}</text>
+
+          {['A', 'B', 'C'].map((zone, i) => {
+            const y = 8 + i * 78;
+            const active = DEVICES[kind][storageClass][i];
+            return (
+              <g key={zone}>
+                {active > 0 && <path className={flow} d={`M352 119C392 119 392 ${y + 33} 432 ${y + 33}`} />}
+                <g className={active ? '' : 'chtd-off'}>
+                  <rect className={`chtd-box ${active ? '' : 'chtd-dash'}`} x="432" y={y} width="304" height="66" rx="8" />
+                  <text className="chtd-name" x="448" y={y + 30}>{`Zone ${zone}`}</text>
+                  <text className="chtd-note" x="448" y={y + 48}>{!active ? 'not used' : storageClass === 'standard' ? 'hard disks' : 'fast hardware'}</text>
+                  {active > 0 && [0, 1, 2].map((d) => (
+                    <g key={d} className={`chtd-data ${storageClass === 'express' ? 'chtd-cold' : ''} ${d < active ? '' : 'chtd-off'}`}>
+                      <rect x={544 + d * 60} y={y + 15} width="52" height="36" rx="5" />
+                      <text x={570 + d * 60} y={y + 37} textAnchor="middle">{storageClass === 'standard' ? 'piece' : 'data'}</text>
+                    </g>
+                  ))}
+                </g>
+              </g>
+            );
+          })}
+
+          <rect className="chtd-box" x="24" y="246" width="712" height="60" rx="8" />
+          <text className="chtd-note" x="40" y="281">Done when</text>
+          <text className="chtd-name" x="112" y="281">{done}</text>
+          <text className="chtd-big" x="720" y="281" textAnchor="end">{time}</text>
+        </svg>
+      </div>
+      <figcaption className="chtd-result" aria-live="polite"><strong>{label}:</strong> {result} The number of devices is simplified.</figcaption>
+    </figure>
+  );
+}
+
+/** What S3 has to do before a read comes back. */
+export function ReadPathDiagram() {
+  return <RequestPath kind="read" />;
+}
+
+/** What S3 has to do before it confirms a write. */
+export function WritePathDiagram() {
+  return <RequestPath kind="write" />;
+}

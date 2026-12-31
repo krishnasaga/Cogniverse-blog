@@ -42,7 +42,12 @@
 .chtd-slider { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px; font-size: 14px; }
 .chtd-slider input { flex: 1 1 200px; max-width: 340px; height: 28px; accent-color: #2f7de1; cursor: pointer; }
 .chtd-slider output { font-weight: 600; min-width: 4em; }
+/* Dashes that move along a line, away from its start. chtd-flow-back moves them towards it. */
+.chtd .chtd-flow { stroke-dasharray: 7 5; animation: chtd-flow 0.8s linear infinite; }
+.chtd .chtd-flow-back { animation-direction: reverse; }
+@keyframes chtd-flow { to { stroke-dashoffset: -12; } }
 @media (prefers-reduced-motion: reduce) {
+  .chtd .chtd-flow { animation: none; }
   .chtd .chtd-part, .chtd .chtd-read, .chtd .chtd-ask, .chtd .chtd-hop { animation: none; opacity: 0; }
   .chtd .chtd-box, .chtd .chtd-data, .chtd .chtd-data rect, .chtd .chtd-wrap { transition: none; }
 }

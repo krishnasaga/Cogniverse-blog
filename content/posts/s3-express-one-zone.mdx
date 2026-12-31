@@ -48,7 +48,41 @@ Express helps most when they can’t. Examples are a query engine that reads an 
 
 It helps least with large files. There, most of the time goes on moving the bytes, not on waiting for the first one.
 
-## Why it’s faster
+## Why Standard is slower and Express is faster
+
+Both classes store your data on several devices, so one broken disk doesn’t lose it. The difference is where those devices are, what they are, and what S3 has to wait for.
+
+### Reading a file
+
+Switch between the two classes to see what a read involves:
+
+<ReadPathDiagram />
+
+**In S3 Standard,** three things take time:
+
+1. S3 checks your permissions on every request.
+2. S3 splits files into pieces and keeps them on [hard disks](https://allthingsdistributed.com/2023/07/building-and-operating-a-pretty-big-storage-system.html). A disk has to move an arm and wait for the platter to spin round. One disk manages about 120 random reads a second, which is roughly 8 milliseconds for each, and longer if other requests are waiting.
+3. The pieces are spread across zones. S3 needs several of them to rebuild your file, so one slow disk can hold up the whole read.
+
+**In S3 Express One Zone,** each of those gets shorter. The permission check is already done. The data is all in one zone, which can be the one your server is in. And AWS stores it on [hardware and software built for this class](https://press.aboutamazon.com/2023/11/aws-announces-the-general-availability-of-amazon-s3-express-one-zone).
+
+### Writing a file
+
+A write has one more job. S3 can’t say “saved” until the data is safe:
+
+<WritePathDiagram />
+
+**In S3 Standard,** “safe” means stored on many disks [across three zones](https://zenn.dev/kiiwami/articles/16f61d185ef0c1a4?locale=en). S3 splits the file, adds spare pieces, sends them out, and checks the result before it replies. That wait is what lets your file survive the loss of a zone.
+
+**In S3 Express One Zone,** “safe” means stored on several devices in one zone. There is no second or third zone to wait for. That makes the write faster, and it’s also why losing the zone can lose the file. The speed and the risk come from the same choice.
+
+### How fast is that in practice?
+
+Turso, a database company, [timed Express](https://aws.amazon.com/blogs/storage/how-turso-built-a-transactional-database-using-amazon-s3-express-one-zone/) with 4 KB files from a server in the same zone. Reads took 3.8 milliseconds on average, and writes took 6.4.
+
+AWS doesn’t publish how many milliseconds each step takes, or what kind of drives Express uses. So treat the diagrams as a map of the steps, not a stopwatch.
+
+## What else is different
 
 ### You choose where the data lives
 
