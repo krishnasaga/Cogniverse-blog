@@ -46,10 +46,10 @@ export function CaseStudyForm({ study, pages }: { study: string; pages: number }
     }
   }
 
-  const box = 'w-full max-lg:mt-7 scroll-mt-8 rounded-[14px] border border-line bg-white p-6 sm:p-7 lg:w-[440px] lg:flex-none';
-  const title = 'text-[24px] leading-[1.2] text-heading outline-none';
-  const link = 'text-red underline underline-offset-3 hover:text-ink';
-  const button = 'inline-flex min-h-12 items-center rounded-[10px] bg-brand px-5 text-[16px] font-semibold text-white hover:bg-brand-deep';
+  const box = 'w-full max-lg:mt-7 scroll-mt-8 rounded-[14px] bg-brand p-6 text-white sm:p-7 lg:w-[440px] lg:flex-none';
+  const title = 'text-[28px] leading-[1.15] tracking-[-0.01em] outline-none';
+  const link = 'text-white underline underline-offset-3 hover:no-underline focus-visible:outline-white';
+  const button = 'min-h-13 w-full rounded-[10px] bg-orange px-5 text-[18px] font-semibold text-ink hover:bg-white focus-visible:outline-white';
 
   if (status.kind === 'done')
     return (
@@ -62,8 +62,8 @@ export function CaseStudyForm({ study, pages }: { study: string; pages: number }
   return (
     // Without JavaScript the browser sends the form itself, and the PDF comes back as a download
     <form id="download" action={site.caseStudyAction} method="post" onSubmit={send} className={box}>
-      <h2 className={title}>Download the full case study</h2>
-      <p className="mt-2 text-[16px] text-muted">PDF, {pages} pages. Please use your company email. Personal addresses such as Gmail are not accepted.</p>
+      <h2 className={title}>Get the full case study</h2>
+      <p className="mt-2 text-[16px] text-[#dbe5f0]">A {pages}-page PDF. Company email only, so no Gmail or Outlook.</p>
       <input type="hidden" name="study" value={study} />
       <p className="hidden"><label>Leave this empty <input name="website" tabIndex={-1} autoComplete="off" /></label></p>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -71,17 +71,17 @@ export function CaseStudyForm({ study, pages }: { study: string; pages: number }
           <label key={field.name} className={`block text-[16px] font-semibold ${field.name === 'email' ? 'sm:col-span-2' : ''}`}>
             {label}
             <input {...field} required aria-describedby={field.name === 'email' ? `${study}-status` : undefined}
-              className="mt-2 block h-12 w-full rounded-[10px] border border-edge bg-white px-3.5 text-[16px] font-normal text-ink" />
+              className="mt-2 block h-12 w-full rounded-[10px] bg-white px-3.5 text-[16px] font-normal text-ink focus-visible:outline-white" />
           </label>
         ))}
       </div>
-      <p id={`${study}-status`} role="status" className={status.kind === 'problem' ? 'mt-4 text-[16px] font-semibold text-red' : ''}>
+      <p id={`${study}-status`} role="status" className={status.kind === 'problem' ? 'mt-4 rounded-[10px] bg-blush px-3.5 py-2.5 text-[16px] font-semibold text-red' : ''}>
         {status.kind === 'problem' && status.text}
       </p>
       <button type="submit" aria-disabled={status.kind === 'sending'} className={`${button} mt-5`}>
         {status.kind === 'sending' ? 'Checking your details…' : 'Download the PDF'}
       </button>
-      <p className="mt-4 text-[14px] leading-normal text-muted">
+      <p className="mt-4 text-[14px] leading-normal text-[#dbe5f0]">
         Cogniverse keeps these details and may email you about this case study. To have them deleted, write to <a href="mailto:hello@cogniverse.one" className={link}>hello@cogniverse.one</a>.
       </p>
     </form>

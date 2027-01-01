@@ -43,7 +43,7 @@ export default async function Article({ params }: Props) {
             <p className="text-[16px]"><Link href="/" className="underline underline-offset-3 hover:text-red">Articles</Link> / <Link href={post.url.replace(`${slug}/`, '')} className="underline underline-offset-3 hover:text-red">{post.category}</Link></p>
             <h1 className="mt-5 text-[clamp(42px,5.4vw,68px)] leading-[1.03] tracking-[-0.025em] text-balance">{post.title}</h1>
             <p className="mt-5 max-w-[30em] text-[21px] leading-[1.45]">{post.description}</p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted">
+            <div className={`mt-7 flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted ${post.download ? 'hidden sm:flex' : 'flex'}`}>
               <Author name={post.author} className="text-[14px]" />
               <time dateTime={post.date}>{longDate(post.date)}</time>
             </div>
@@ -64,7 +64,7 @@ export default async function Article({ params }: Props) {
           </nav>
         ) : <div className="hidden lg:block" />}
         <div className="min-w-0 lg:pr-24"><div id="post" className="prose"><Body /></div>
-          {post.download && <a href="#download" className="mt-10 inline-flex min-h-12 items-center rounded-[10px] bg-brand px-5 text-[16px] font-semibold text-white hover:bg-brand-deep">Download the full case study</a>}
+          {post.download && <a href="#download" className="mt-10 inline-flex min-h-12 items-center rounded-[10px] bg-orange px-6 text-[18px] font-semibold text-ink hover:bg-brand hover:text-white">Download the full case study</a>}
         </div>
         <LedProgress words={countWords(slug)} target="post" />
       </div>
