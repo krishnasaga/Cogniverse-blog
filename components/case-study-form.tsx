@@ -46,25 +46,27 @@ export function CaseStudyForm({ study, pages }: { study: string; pages: number }
     }
   }
 
-  const box = 'mt-8! rounded-[14px] border border-line bg-card p-6 sm:p-8';
+  const box = 'w-full scroll-mt-8 rounded-[14px] border border-line bg-white p-6 sm:p-7 lg:w-[440px] lg:flex-none';
+  const title = 'text-[24px] leading-[1.2] text-heading outline-none';
+  const link = 'text-red underline underline-offset-3 hover:text-ink';
   const button = 'inline-flex min-h-12 items-center rounded-[10px] bg-brand px-5 text-[16px] font-semibold text-white hover:bg-brand-deep';
 
   if (status.kind === 'done')
     return (
-      <section className={box}>
-        <h3 ref={thanks} tabIndex={-1} className="mt-0! outline-none">Thank you. Your download has started.</h3>
-        <p className="mt-3">If the PDF has not appeared, <a href={status.href} download={status.file}>download it here</a>.</p>
+      <section id="download" className={box}>
+        <h2 ref={thanks} tabIndex={-1} className={title}>Thank you. Your download has started.</h2>
+        <p className="mt-3">If the PDF has not appeared, <a href={status.href} download={status.file} className={link}>download it here</a>.</p>
       </section>
     );
 
   return (
     // Without JavaScript the browser sends the form itself, and the PDF comes back as a download
-    <form action={site.caseStudyAction} method="post" onSubmit={send} className={box}>
-      <h3 className="mt-0!">Download the full case study</h3>
+    <form id="download" action={site.caseStudyAction} method="post" onSubmit={send} className={box}>
+      <h2 className={title}>Download the full case study</h2>
       <p className="mt-2 text-[16px] text-muted">PDF, {pages} pages. Please use your company email. Personal addresses such as Gmail are not accepted.</p>
       <input type="hidden" name="study" value={study} />
       <p className="hidden"><label>Leave this empty <input name="website" tabIndex={-1} autoComplete="off" /></label></p>
-      <div className="mt-6 grid gap-5 sm:grid-cols-2">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
         {FIELDS.map(({ label, ...field }) => (
           <label key={field.name} className={`block text-[16px] font-semibold ${field.name === 'email' ? 'sm:col-span-2' : ''}`}>
             {label}
@@ -80,7 +82,7 @@ export function CaseStudyForm({ study, pages }: { study: string; pages: number }
         {status.kind === 'sending' ? 'Checking your details…' : 'Download the PDF'}
       </button>
       <p className="mt-4 text-[14px] leading-normal text-muted">
-        Cogniverse keeps these details and may email you about this case study. To have them deleted, write to <a href="mailto:hello@cogniverse.one">hello@cogniverse.one</a>.
+        Cogniverse keeps these details and may email you about this case study. To have them deleted, write to <a href="mailto:hello@cogniverse.one" className={link}>hello@cogniverse.one</a>.
       </p>
     </form>
   );

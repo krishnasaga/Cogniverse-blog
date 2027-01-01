@@ -21,6 +21,8 @@ export type Post = {
   featured?: number;
   /** Shorter title for the shelf's spine. */
   shortTitle: string;
+  /** The PDF that the form at the top of the page sends, by its name in the download service, and its length. */
+  download?: { study: string; pages: number };
   draft: boolean;
   sample: boolean;
 };
@@ -46,8 +48,10 @@ function read(file: string): Post {
     ?? fail(`"category" must be one of ${site.categories.map((c) => c.name).join(', ')}`);
   const art = data.art ?? 'screen';
   if (!artNames.includes(art)) fail(`"art" must be one of ${artNames.join(', ')}`);
+  const { download } = data;
+  if (download && !(typeof download.study === 'string' && download.pages > 0)) fail(`"download" must look like { study: access-management, pages: 7 }`);
   return {
-    slug, date, art, url: `/${section.path}/${slug}/`,
+    slug, date, art, download, url: `/${section.path}/${slug}/`,
     title: data.title, description: data.description, category: data.category, author: data.author ?? site.name,
     featured: data.featured, shortTitle: data.shortTitle ?? data.title,
     draft: Boolean(data.draft), sample: Boolean(data.sample),
