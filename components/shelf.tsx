@@ -6,7 +6,7 @@ import type { Post } from '@/lib/posts';
 import { Art } from './art';
 import { Author } from './author';
 import { CardStrip } from './card-strip';
-import { themeOf } from '@/lib/theme';
+import { readLabel, themeOf } from '@/lib/theme';
 
 /** Featured posts: one open card, the rest as spines. The spines turn into rows on a phone. */
 export function Shelf({ posts }: { posts: Post[] }) {
@@ -15,16 +15,16 @@ export function Shelf({ posts }: { posts: Post[] }) {
     <section id="start" aria-label="Start here" className="flex flex-col gap-2.5 sm:min-h-[400px] sm:flex-row">
       {posts.map((post) =>
         post.slug === open ? (
-          <article key={post.slug} data-theme={themeOf(post.category)} className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line bg-card">
+          <article key={post.slug} data-theme={themeOf(post.category)} className="pressable group relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line bg-card hover:border-ink">
             <CardStrip post={post} />
             <div className="flex flex-1 flex-col gap-6 p-6 sm:flex-row sm:p-8">
               <div className="flex min-w-0 flex-col items-start sm:flex-[1_1_280px]">
                 <h2 className="text-[clamp(30px,3.2vw,40px)] leading-[1.08] tracking-[-0.018em]">{post.title}</h2>
                 <p className="mt-3.5 text-muted">{post.description}</p>
                 <Author name={post.author} className="mt-3.5 mb-6" />
-                <Link href={post.url} aria-label={`Read article: ${post.title}`}
-                  className="rounded-[10px] bg-brand px-5 py-[11px] text-[16px] font-semibold text-white hover:bg-brand-deep sm:mt-auto">
-                  Read article
+                <Link href={post.url} aria-label={`${readLabel(post.category)}: ${post.title}`}
+                  className="rounded-[10px] bg-brand px-5 py-[11px] text-[16px] font-semibold text-white after:absolute after:inset-0 group-hover:bg-brand-deep sm:mt-auto">
+                  {readLabel(post.category)}
                 </Link>
               </div>
               <Art name={post.art} className="w-[190px] self-end sm:w-[210px] sm:min-w-0 sm:shrink" />
