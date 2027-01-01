@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ArticleList } from '@/components/article-list';
 import { Shelf } from '@/components/shelf';
 import { Signal } from '@/components/signal';
-import { getPosts } from '@/lib/posts';
+import { getPosts, getSections } from '@/lib/posts';
 import { site } from '@/site.config';
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export default function Home() {
         </div>
         <p className="mt-5 mb-14 max-w-[34em] text-[21px] leading-[1.45] text-muted">{site.intro}</p>
         {featured.length > 0 && <Shelf posts={featured} />}
-        <ArticleList posts={posts} />
+        <ArticleList posts={posts} sections={getSections()} />
       </div>
     </div>
   );

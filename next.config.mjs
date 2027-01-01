@@ -23,7 +23,7 @@ const basePath = new URL(siteUrl).pathname.replace(/\/$/, '');
 const nextConfig = {
   basePath,
   output: 'export', // `npm run build` writes plain HTML, CSS and JS to ./out
-  trailingSlash: true, // /articles/x/index.html works on any static host
+  trailingSlash: true, // /ideas/x/index.html works on any static host
   pageExtensions: ['ts', 'tsx', 'mdx'],
 };
 

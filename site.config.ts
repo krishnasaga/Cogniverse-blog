@@ -10,12 +10,13 @@ export const site = {
   /**
    * The blog's sections, in the order readers see them. Every post belongs to one, and that sets the colour in its drawing.
    * The colours are in app/globals.css.
+   * `path` is the section's address, and the start of the address of each of its posts. `intro` is for its page and for search results.
    */
   categories: [
-    { name: 'Engineering', theme: 'technical' },
-    { name: 'Case studies', theme: 'case-study' },
-    { name: 'Culture', theme: 'non-technical' },
-    { name: 'Ideas', theme: 'non-technical' },
+    { name: 'Engineering', path: 'engineering', theme: 'technical', intro: 'How databases, storage and the cloud behave, and what to do about it.' },
+    { name: 'Case studies', path: 'case-studies', theme: 'case-study', intro: 'Problems Cogniverse has worked on, and how they were solved.' },
+    { name: 'Culture', path: 'culture', theme: 'non-technical', intro: 'How people at Cogniverse work together.' },
+    { name: 'Ideas', path: 'ideas', theme: 'non-technical', intro: 'Essays on thinking, knowledge and complex systems.' },
   ],
 
   /** The public address of the blog. Search engines and shared links are pointed here, wherever a copy is served from. */
