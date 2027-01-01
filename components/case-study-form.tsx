@@ -1,0 +1,87 @@
+'use client';
+
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { site } from '@/site.config';
+
+type Status = { kind: 'ready' | 'sending' } | { kind: 'problem'; text: string } | { kind: 'done'; href: string; file: string };
+
+const FIELDS = [
+  { name: 'name', label: 'Name', type: 'text', autoComplete: 'name', maxLength: 120 },
+  { name: 'company', label: 'Company', type: 'text', autoComplete: 'organization', maxLength: 160 },
+  { name: 'email', label: 'Company email', type: 'email', autoComplete: 'email', maxLength: 254 },
+];
+
+/**
+ * Asks for a name, company and company email, then downloads the case study's PDF.
+ * The service at site.caseStudyAction checks the email and holds the PDFs. This repository is public, so a PDF kept here could be had without the form.
+ */
+export function CaseStudyForm({ study, pages }: { study: string; pages: number }) {
+  const [status, setStatus] = useState<Status>({ kind: 'ready' });
+  const thanks = useRef<HTMLHeadingElement>(null);
+  const href = status.kind === 'done' ? status.href : '';
+
+  useEffect(() => {
+    if (!href) return;
+    thanks.current?.focus();
+    return () => URL.revokeObjectURL(href);
+  }, [href]);
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (status.kind === 'sending') return;
+    const body = new FormData(event.currentTarget);
+    setStatus({ kind: 'sending' });
+    try {
+      const reply = await fetch(site.caseStudyAction, { method: 'POST', body });
+      if (!reply.ok) {
+        const text = reply.status === 429 ? 'Too many tries. Please wait a minute.' : await reply.text();
+        return setStatus({ kind: 'problem', text });
+      }
+      const file = `Cogniverse-${study}-case-study.pdf`;
+      const url = URL.createObjectURL(await reply.blob());
+      setStatus({ kind: 'done', href: url, file });
+      Object.assign(document.createElement('a'), { href: url, download: file }).click();
+    } catch {
+      setStatus({ kind: 'problem', text: 'The form could not be sent. Please check your connection and try again.' });
+    }
+  }
+
+  const box = 'mt-8! rounded-[14px] border border-line bg-card p-6 sm:p-8';
+  const button = 'inline-flex min-h-12 items-center rounded-[10px] bg-brand px-5 text-[16px] font-semibold text-white hover:bg-brand-deep';
+
+  if (status.kind === 'done')
+    return (
+      <section className={box}>
+        <h3 ref={thanks} tabIndex={-1} className="mt-0! outline-none">Thank you. Your download has started.</h3>
+        <p className="mt-3">If the PDF has not appeared, <a href={status.href} download={status.file}>download it here</a>.</p>
+      </section>
+    );
+
+  return (
+    // Without JavaScript the browser sends the form itself, and the PDF comes back as a download
+    <form action={site.caseStudyAction} method="post" onSubmit={send} className={box}>
+      <h3 className="mt-0!">Download the full case study</h3>
+      <p className="mt-2 text-[16px] text-muted">PDF, {pages} pages. Please use your company email. Personal addresses such as Gmail are not accepted.</p>
+      <input type="hidden" name="study" value={study} />
+      <p className="hidden"><label>Leave this empty <input name="website" tabIndex={-1} autoComplete="off" /></label></p>
+      <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        {FIELDS.map(({ label, ...field }) => (
+          <label key={field.name} className={`block text-[16px] font-semibold ${field.name === 'email' ? 'sm:col-span-2' : ''}`}>
+            {label}
+            <input {...field} required aria-describedby={field.name === 'email' ? `${study}-status` : undefined}
+              className="mt-2 block h-12 w-full rounded-[10px] border border-edge bg-white px-3.5 text-[16px] font-normal text-ink" />
+          </label>
+        ))}
+      </div>
+      <p id={`${study}-status`} role="status" className={status.kind === 'problem' ? 'mt-4 text-[16px] font-semibold text-red' : ''}>
+        {status.kind === 'problem' && status.text}
+      </p>
+      <button type="submit" aria-disabled={status.kind === 'sending'} className={`${button} mt-5`}>
+        {status.kind === 'sending' ? 'Checking your details…' : 'Download the PDF'}
+      </button>
+      <p className="mt-4 text-[14px] leading-normal text-muted">
+        Cogniverse keeps these details and may email you about this case study. To have them deleted, write to <a href="mailto:hello@cogniverse.one">hello@cogniverse.one</a>.
+      </p>
+    </form>
+  );
+}

@@ -1,0 +1,33 @@
+---
+title: Distributed tracing for a legacy platform
+description: How we followed one operation from end to end across Android apps, IoT devices and backend services.
+date: 2026-12-31
+category: Case studies
+author: Cogniverse
+art: cable
+---
+
+A UK-based technology provider runs a platform of connected Android applications, IoT devices and backend services. It supports real-time business operations, and had evolved over eight years.
+
+## The challenge
+
+Failures came and went. Data did not always match, and processing was sometimes late. Finding out why took a long time and depended on specialist knowledge.
+
+Centralised logging helped, but it left three questions open:
+
+- How far did an operation progress?
+- In what order did events occur?
+- What did a successful response guarantee?
+
+## What we did
+
+We used OpenTelemetry, ClickHouse and Grafana to connect individual operations across devices, applications and backend services, including work done while a device was offline. Engineers could then move from a pattern across the whole system to a single slow operation.
+
+## Inside the case study
+
+- How we added tracing to an established platform, one component at a time
+- How operations stay connected through offline work, delayed syncing and repeated attempts
+- How the same slow update can have two different causes, and how a trace tells them apart
+- What changed in the way engineers investigate problems, and five outcomes
+
+<CaseStudyForm study="distributed-tracing" pages={8} />

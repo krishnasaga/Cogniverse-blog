@@ -25,6 +25,12 @@ export const site = {
   url: (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, ''),
 
   /**
+   * Where the case study form posts to. This small Netlify project checks for a company email, saves the details and sends the PDF.
+   * Its source and the PDFs are kept out of this public repository.
+   */
+  caseStudyAction: 'https://cogniverse-case-studies.netlify.app/download',
+
+  /**
    * Where the newsletter form posts to, from your email provider (Buttondown, Mailchimp and so on).
    * While this is empty, the red band offers the RSS feed instead of a form that goes nowhere.
    */
