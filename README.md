@@ -62,7 +62,6 @@ To use a new React component in posts, add it to `mdx-components.tsx`.
 
 ## Still to do
 
-- Replace or delete the posts marked `sample: true`.
 - For email sign-up, set `newsletterAction` in `site.config.ts`. Until then the page offers RSS.
 
 ## Publishing
