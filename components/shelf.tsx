@@ -15,7 +15,7 @@ export function Shelf({ posts }: { posts: Post[] }) {
     <section id="start" aria-label="Start here" className="flex flex-col gap-2.5 sm:min-h-[400px] sm:flex-row">
       {posts.map((post) =>
         post.slug === open ? (
-          <article key={post.slug} data-theme={themeOf(post.category)} className="pressable group relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line bg-card hover:border-ink">
+          <article key={post.slug} data-theme={themeOf(post.category)} className="group relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-line bg-card hover:border-edge active:border-ink">
             <CardStrip post={post} />
             <div className="flex flex-1 flex-col gap-6 p-6 sm:flex-row sm:p-8">
               <div className="flex min-w-0 flex-col items-start sm:flex-[1_1_280px]">

@@ -56,7 +56,7 @@ export function ArticleList({ posts, sections }: { posts: Post[]; sections: Sect
 
 function Card({ post, big }: { post: Post; big: boolean }) {
   return (
-    <Link href={post.url} data-theme={themeOf(post.category)} className={`pressable group flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-line bg-card hover:border-ink ${big ? 'sm:col-span-2' : ''}`}>
+    <Link href={post.url} data-theme={themeOf(post.category)} className={`group flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-line bg-card hover:border-edge active:border-ink ${big ? 'sm:col-span-2' : ''}`}>
       <CardStrip post={post} />
       <div className="flex flex-1 flex-col gap-6 p-6">
         <div className="min-w-0 flex-1">
@@ -64,11 +64,10 @@ function Card({ post, big }: { post: Post; big: boolean }) {
           <p className="mt-2.5 text-[16px] leading-normal text-muted">{post.description}</p>
           <Author name={post.author} className="mt-3" />
         </div>
-        <div className="flex flex-wrap-reverse items-start justify-between gap-4">
-          {/* Looks like a button, but the whole card is the link */}
-          <span className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-brand bg-white px-4 text-[16px] font-semibold whitespace-nowrap text-brand group-hover:bg-brand group-hover:text-white group-active:bg-brand group-active:text-white">
+        <div className="flex items-end justify-between gap-4">
+          <span className="inline-flex items-center gap-1.5 text-[16px] font-semibold whitespace-nowrap text-brand underline-offset-4 group-hover:underline">
             {readLabel(post.category)}
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2"><path d="M2 8h11M8.5 3.5 13 8l-4.5 4.5" /></svg>
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-none stroke-current stroke-2"><path d="M2 8h11M8.5 3.5 13 8l-4.5 4.5" /></svg>
           </span>
           <Art name={post.art} className={`ml-auto ${big ? 'w-[120px] sm:w-[210px]' : 'w-[120px]'}`} />
         </div>
