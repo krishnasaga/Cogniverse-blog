@@ -46,7 +46,7 @@ export function CaseStudyForm({ study, pages }: { study: string; pages: number }
     }
   }
 
-  const box = 'w-full scroll-mt-8 rounded-[14px] border border-line bg-white p-6 sm:p-7 lg:w-[440px] lg:flex-none';
+  const box = 'w-full max-lg:mt-7 scroll-mt-8 rounded-[14px] border border-line bg-white p-6 sm:p-7 lg:w-[440px] lg:flex-none';
   const title = 'text-[24px] leading-[1.2] text-heading outline-none';
   const link = 'text-red underline underline-offset-3 hover:text-ink';
   const button = 'inline-flex min-h-12 items-center rounded-[10px] bg-brand px-5 text-[16px] font-semibold text-white hover:bg-brand-deep';
