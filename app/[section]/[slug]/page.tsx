@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Art } from '@/components/art';
 import { Author } from '@/components/author';
+import { CaseStudyForm } from '@/components/case-study-form';
 import { LedProgress } from '@/components/led-progress';
 import { longDate } from '@/lib/date';
 import { themeOf } from '@/lib/theme';
@@ -37,18 +38,20 @@ export default async function Article({ params }: Props) {
   return (
     <article data-theme={themeOf(post.category)}>
       <header className="bg-card">
-        <div className="wrap flex flex-col items-start gap-7 py-9 sm:flex-row sm:items-center sm:gap-12 sm:py-16">
+        <div className={`wrap flex flex-col items-start gap-7 py-9 sm:py-16 ${post.download ? 'max-lg:block lg:flex-row lg:items-center lg:gap-16' : 'sm:flex-row sm:items-center sm:gap-12'}`}>
           <div className="min-w-0 sm:flex-[1_1_460px]">
             <p className="text-[16px]"><Link href="/" className="underline underline-offset-3 hover:text-red">Articles</Link> / <Link href={post.url.replace(`${slug}/`, '')} className="underline underline-offset-3 hover:text-red">{post.category}</Link></p>
             <h1 className="mt-5 text-[clamp(42px,5.4vw,68px)] leading-[1.03] tracking-[-0.025em] text-balance">{post.title}</h1>
             <p className="mt-5 max-w-[30em] text-[21px] leading-[1.45]">{post.description}</p>
-            <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted">
+            <div className={`mt-7 flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted ${post.download ? 'hidden sm:flex' : 'flex'}`}>
               <Author name={post.author} className="text-[14px]" />
               <time dateTime={post.date}>{longDate(post.date)}</time>
             </div>
             {post.sample && <p className="mt-2 text-[15px] text-muted">Sample post, to be replaced</p>}
           </div>
-          <Art name={post.art} className="w-[210px] sm:w-[380px] sm:min-w-0 sm:shrink" />
+          {post.download
+            ? <CaseStudyForm {...post.download} />
+            : <Art name={post.art} className="w-[210px] sm:w-[380px] sm:min-w-0 sm:shrink" />}
         </div>
       </header>
       <div className="wrap relative grid items-start gap-10 pt-16 pb-22 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-22">
@@ -60,7 +63,9 @@ export default async function Article({ params }: Props) {
             ))}
           </nav>
         ) : <div className="hidden lg:block" />}
-        <div className="min-w-0 lg:pr-24"><div id="post" className="prose"><Body /></div></div>
+        <div className="min-w-0 lg:pr-24"><div id="post" className="prose"><Body /></div>
+          {post.download && <a href="#download" className="mt-10 inline-flex min-h-12 items-center rounded-[10px] bg-orange px-6 text-[18px] font-semibold text-ink hover:bg-brand hover:text-white">Download the full case study</a>}
+        </div>
         <LedProgress words={countWords(slug)} target="post" />
       </div>
       {next.length > 0 && (
