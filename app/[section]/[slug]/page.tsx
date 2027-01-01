@@ -42,6 +42,7 @@ export default async function Article({ params }: Props) {
           <div className="min-w-0 sm:flex-[1_1_460px]">
             <p className="text-[16px]"><Link href="/" className="underline underline-offset-3 hover:text-red">Articles</Link> / <Link href={post.url.replace(`${slug}/`, '#latest')} className="underline underline-offset-3 hover:text-red">{post.category}</Link></p>
             <h1 className="mt-5 text-[clamp(42px,5.4vw,68px)] leading-[1.03] tracking-[-0.025em] text-balance">{post.title}</h1>
+            {post.tagline && <p className="mt-4 font-serif text-[clamp(24px,2.6vw,32px)] leading-[1.2] tracking-[-0.01em] text-balance text-heading">{post.tagline}</p>}
             <p className="mt-5 max-w-[30em] text-[21px] leading-[1.45]">{post.description}</p>
             <div className={`mt-7 flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted ${post.download ? 'hidden sm:flex' : 'flex'}`}>
               <Author name={post.author} className="text-[14px]" />
@@ -76,6 +77,7 @@ export default async function Article({ params }: Props) {
               <Link key={p.slug} href={p.url} className="rounded-[14px] border border-line bg-card p-6 hover:border-ink">
                 <span className="text-[14px] font-semibold">{p.category}</span>
                 <span className="mt-2 block font-serif text-[25px] leading-[1.2] font-medium">{p.title}</span>
+                {p.tagline && <span className="mt-1.5 block text-[16px] leading-[1.4] text-muted">{p.tagline}</span>}
               </Link>
             ))}
           </div>

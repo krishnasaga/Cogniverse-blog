@@ -16,6 +16,7 @@ Add a file to `content/posts`. Its name and its category become the address: `my
 ```mdx
 ---
 title: My post
+tagline: The line under the title
 description: One sentence for the card, the RSS feed and search results.
 date: 2026-12-30
 category: Engineering
@@ -28,7 +29,8 @@ Write in Markdown. React components work too.
 <Callout>Something worth stopping for.</Callout>
 ```
 
-Put quotes around a title or description that contains a colon.
+Keep the title short and free of colons. What would follow the colon goes in `tagline`, which shows under the title on the post and its card.
+Put quotes around any other setting that contains a colon.
 `author` shows in small type on the card and the post. Leave it out for posts by Cogniverse.
 `category` is `Engineering`, `Case studies`, `Culture` or `Ideas`. The list is in `site.config.ts`, with the address of each section.
 Changing the category of a published post changes its address, and links to the old one stop working.

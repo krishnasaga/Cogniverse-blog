@@ -12,6 +12,8 @@ export type Post = {
   /** Its address within the blog: /section/slug/ */
   url: string;
   title: string;
+  /** The line under the title. It holds what would otherwise follow a colon in the title. */
+  tagline?: string;
   description: string;
   date: string; // YYYY-MM-DD
   category: string;
@@ -52,7 +54,7 @@ function read(file: string): Post {
   if (download && !(typeof download.study === 'string' && download.pages > 0)) fail(`"download" must look like { study: access-management, pages: 7 }`);
   return {
     slug, date, art, download, url: `/${section.path}/${slug}/`,
-    title: data.title, description: data.description, category: data.category, author: data.author ?? site.name,
+    title: data.title, tagline: data.tagline, description: data.description, category: data.category, author: data.author ?? site.name,
     featured: data.featured, shortTitle: data.shortTitle ?? data.title,
     draft: Boolean(data.draft), sample: Boolean(data.sample),
   };

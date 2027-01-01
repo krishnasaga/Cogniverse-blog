@@ -20,6 +20,7 @@ export function Shelf({ posts }: { posts: Post[] }) {
             <div className="flex flex-1 flex-col gap-6 p-6 sm:flex-row sm:p-8">
               <div className="flex min-w-0 flex-col items-start sm:flex-[1_1_280px]">
                 <h2 className="text-[clamp(30px,3.2vw,40px)] leading-[1.08] tracking-[-0.018em]">{post.title}</h2>
+                {post.tagline && <p className="mt-2.5 font-serif text-[21px] leading-[1.3] text-balance">{post.tagline}</p>}
                 <p className="mt-3.5 text-muted">{post.description}</p>
                 <Author name={post.author} className="mt-3.5 mb-6" />
                 <Link href={post.url} aria-label={`${readLabel(post.category)}: ${post.title}`}
