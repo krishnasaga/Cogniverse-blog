@@ -45,19 +45,6 @@
   padding-inline: max(20px, 4vw);
 }
 
-/* A card that opens something: it lifts under a pointer and gives when pressed, which is the only hint a phone can show. */
-@utility pressable {
-  transition: translate .15s, scale .15s, box-shadow .15s;
-  -webkit-tap-highlight-color: transparent;
-  @media (hover: hover) {
-    &:hover { translate: 0 -3px; box-shadow: 0 8px 20px rgb(26 26 26 / .1); }
-  }
-  &:active { translate: none; scale: .985; box-shadow: none; }
-  @media (prefers-reduced-motion: reduce) {
-    &, &:hover, &:active { transition: none; translate: none; scale: none; }
-  }
-}
-
 /* Article text, written in MDX */
 @layer components {
   .prose { @apply max-w-[700px] min-w-0 text-[18px] leading-[1.65]; }
