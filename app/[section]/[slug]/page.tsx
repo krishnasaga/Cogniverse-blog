@@ -39,7 +39,7 @@ export default async function Article({ params }: Props) {
       <header className="bg-card">
         <div className="wrap flex flex-col items-start gap-7 py-9 sm:flex-row sm:items-center sm:gap-12 sm:py-16">
           <div className="min-w-0 sm:flex-[1_1_460px]">
-            <p className="text-[16px]"><Link href="/" className="underline underline-offset-3 hover:text-red">Articles</Link> / <Link href={post.url.replace(`${slug}/`, '')} className="underline underline-offset-3 hover:text-red">{post.category}</Link></p>
+            <p className="text-[16px]"><Link href="/" className="underline underline-offset-3 hover:text-red">Articles</Link> / <Link href={post.url.replace(`${slug}/`, '#latest')} className="underline underline-offset-3 hover:text-red">{post.category}</Link></p>
             <h1 className="mt-5 text-[clamp(42px,5.4vw,68px)] leading-[1.03] tracking-[-0.025em] text-balance">{post.title}</h1>
             <p className="mt-5 max-w-[30em] text-[21px] leading-[1.45]">{post.description}</p>
             <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted">
