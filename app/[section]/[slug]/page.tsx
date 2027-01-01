@@ -7,15 +7,15 @@ import { longDate } from '@/lib/date';
 import { themeOf } from '@/lib/theme';
 import { countWords, getHeadings, getPosts } from '@/lib/posts';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ section: string; slug: string }> };
 
 export const dynamicParams = false;
-export const generateStaticParams = () => getPosts().map(({ slug }) => ({ slug }));
+export const generateStaticParams = () => getPosts().map(({ url, slug }) => ({ section: url.split('/')[1], slug }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const post = getPosts().find((p) => p.slug === slug)!;
-  const url = `/articles/${slug}/`;
+  const { url } = post;
   return {
     title: post.title,
     description: post.description,
@@ -39,7 +39,7 @@ export default async function Article({ params }: Props) {
       <header className="bg-card">
         <div className="wrap flex flex-col items-start gap-7 py-9 sm:flex-row sm:items-center sm:gap-12 sm:py-16">
           <div className="min-w-0 sm:flex-[1_1_460px]">
-            <p className="text-[16px]"><Link href="/" className="underline underline-offset-3 hover:text-red">Articles</Link> / {post.category}</p>
+            <p className="text-[16px]"><Link href="/" className="underline underline-offset-3 hover:text-red">Articles</Link> / <Link href={post.url.replace(`${slug}/`, '')} className="underline underline-offset-3 hover:text-red">{post.category}</Link></p>
             <h1 className="mt-5 text-[clamp(42px,5.4vw,68px)] leading-[1.03] tracking-[-0.025em] text-balance">{post.title}</h1>
             <p className="mt-5 max-w-[30em] text-[21px] leading-[1.45]">{post.description}</p>
             <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted">
@@ -68,7 +68,7 @@ export default async function Article({ params }: Props) {
           <h2 className="text-[32px] leading-[1.15] tracking-[-0.015em]">Read next</h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-2">
             {next.map((p) => (
-              <Link key={p.slug} href={`/articles/${p.slug}/`} className="rounded-[14px] border border-line bg-card p-6 hover:border-ink">
+              <Link key={p.slug} href={p.url} className="rounded-[14px] border border-line bg-card p-6 hover:border-ink">
                 <span className="text-[14px] font-semibold">{p.category}</span>
                 <span className="mt-2 block font-serif text-[25px] leading-[1.2] font-medium">{p.title}</span>
               </Link>

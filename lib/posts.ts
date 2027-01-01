@@ -9,6 +9,8 @@ const DIR = path.join(process.cwd(), 'content/posts');
 
 export type Post = {
   slug: string;
+  /** Its address within the blog: /section/slug/ */
+  url: string;
   title: string;
   description: string;
   date: string; // YYYY-MM-DD
@@ -40,12 +42,12 @@ function read(file: string): Post {
   // YAML turns an unquoted 2026-12-18 into a Date
   const date = data.date instanceof Date ? data.date.toISOString().slice(0, 10) : String(data.date);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) fail(`"date" must look like 2026-12-18`);
-  const names = site.categories.map((c) => c.name);
-  if (!names.includes(data.category)) fail(`"category" must be one of ${names.join(', ')}`);
+  const section = site.categories.find((c) => c.name === data.category)
+    ?? fail(`"category" must be one of ${site.categories.map((c) => c.name).join(', ')}`);
   const art = data.art ?? 'screen';
   if (!artNames.includes(art)) fail(`"art" must be one of ${artNames.join(', ')}`);
   return {
-    slug, date, art,
+    slug, date, art, url: `/${section.path}/${slug}/`,
     title: data.title, description: data.description, category: data.category, author: data.author ?? site.name,
     featured: data.featured, shortTitle: data.shortTitle ?? data.title,
     draft: Boolean(data.draft), sample: Boolean(data.sample),
@@ -59,6 +61,12 @@ export function getPosts(): Post[] {
     .map(read)
     .filter((p) => !p.draft || process.env.NODE_ENV === 'development')
     .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
+}
+
+/** The sections that have posts, in the order readers see them. */
+export function getSections() {
+  const posts = getPosts();
+  return site.categories.filter((c) => posts.some((p) => p.category === c.name));
 }
 
 /** Roughly how many words a post has, code included. */

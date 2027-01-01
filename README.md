@@ -11,7 +11,7 @@ npm run preview  # serves ./out
 
 ## Write a post
 
-Add a file to `content/posts`. Its name becomes the address: `my-post.mdx` is served at `/articles/my-post/`.
+Add a file to `content/posts`. Its name and its category become the address: `my-post.mdx` in Engineering is served at `/engineering/my-post/`.
 
 ```mdx
 ---
@@ -30,7 +30,9 @@ Write in Markdown. React components work too.
 
 Put quotes around a title or description that contains a colon.
 `author` shows in small type on the card and the post. Leave it out for posts by Cogniverse.
-`category` is `Engineering`, `Case studies`, `Culture` or `Ideas`. The list is in `site.config.ts`.
+`category` is `Engineering`, `Case studies`, `Culture` or `Ideas`. The list is in `site.config.ts`, with the address of each section.
+Changing the category of a published post changes its address, and links to the old one stop working.
+`/articles/my-post/`, the form used before sections had addresses, always forwards to the current one.
 The category also sets the colour in the post's drawing: blue for Engineering, orange for Case studies, green for Culture and Ideas.
 `art` is one of `drawer`, `watch`, `screen`, `cable`, `branch`, `layers`, `talk`, `report`, `notebook`, `dial` or `bulb`.
 Other posts have a drawing of their own, such as `prism` or `snail`. To add one, put it in `components/art.tsx`.
