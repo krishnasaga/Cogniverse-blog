@@ -14,7 +14,7 @@ export default function HomeLayout({ children }: { children: ReactNode }) {
   const featured = posts.filter((p) => p.featured).sort((a, b) => a.featured! - b.featured!);
   const jump = 'py-2 font-serif text-[18px] hover:underline';
   return (
-    <div data-wide className="wrap pt-16 pb-24">
+    <div className="wrap pt-16 pb-24">
       <div className="grid items-start gap-10 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-22">
         <aside className="text-[16px]">
           <p id="about" className="text-muted">{site.about}</p>

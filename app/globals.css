@@ -38,12 +38,9 @@
   :focus-visible { outline: 3px solid var(--color-red); outline-offset: 3px; }
 }
 
-/* The home page is wider than a post. Setting it on the body keeps the header and footer in line with it. */
-body:has([data-wide]) { --wrap: 1560px; }
-
 @utility wrap {
   width: 100%;
-  max-width: var(--wrap, 1240px);
+  max-width: 1240px;
   margin-inline: auto;
   padding-inline: max(20px, 4vw);
 }
