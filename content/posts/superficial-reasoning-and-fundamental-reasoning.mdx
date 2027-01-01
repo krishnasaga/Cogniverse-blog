@@ -1,6 +1,6 @@
 ---
-title: Superficial Reasoning and Fundamental Reasoning
-description: The quality of what we build depends on the depth of how we think.
+title: The Assumptions We Build Into Software
+description: How the way we think shapes the systems we create.
 date: 2026-12-31
 category: Ideas
 author: Cogniverse
@@ -13,102 +13,130 @@ import shortestBook from '../images/superficial-reasoning-and-fundamental-reason
 
 <Figure image={onePage} alt="A girl reads one book beside three stacks of books arranged like a rising bar chart." />
 
-There’s a curious moment in the life of an idea when it becomes difficult to question. It happens when someone builds it into the world.
+At dinner, a father tells his daughter that the best readers in her class must be the children who finish the most books.
 
-A parent believes the children who finish the most books are the best readers. Around the dinner table, that’s an opinion. A girl can put down her spoon and ask whether the week she’s spent on a single page counts for anything.
+She puts down her spoon. “I’ve spent all week on one page. Doesn’t that count?”
 
-Now imagine her school adopts the idea. A software company builds a reading app. Every finished book earns a point. Every Friday, the app ranks the best readers in each class.
+Her father has to think about that one.
+
+Now imagine her school adopts the idea. A software company builds a reading app. Every book a child finishes earns a point. Each Friday, the app publishes a list of the best readers in the class.
 
 The girl still has her argument. The app has nowhere for her to put it.
 
-## 1. The relief of having an answer
+## 1. The first answer that fits
 
-Ask why a friend keeps turning down dinner invitations and someone might say, “He’s become a private person.”
+One Friday, a teacher writes to the team that built the app.
 
-How did we reach that conclusion? Well, he rarely comes out anymore.
+“I recorded a book for Sam on Monday and again on Thursday. He’s only got one point. Did I forget to tap Save?”
 
-We’ve given his behavior a name and handed it back as an explanation. This is one form of **superficial reasoning**. An answer fits what we already know so comfortably that we stop asking what it explains.
+An engineer remembers that the school had trouble with its Wi-Fi on Thursday. A lost connection would explain the missing point. He starts drafting a reply asking the teacher to enter it again.
 
-Then someone remembers he’s at the park every Sunday morning, usually the first one there.
+Then he checks the database.
 
-What’s different about Sunday mornings? Perhaps our friend has been suggesting a walk for months, and we’ve been too fond of our Friday dinners to listen.
+Both entries are there.
 
-## 2. The difference between observation and understanding
+The Wi-Fi was a reasonable guess. **Superficial reasoning** is what happens when a guess fits so comfortably that we stop looking for evidence.
 
-A public library extends its opening hours. Six months later, weekly lending figures have barely changed. Was the experiment a failure?
+**Fundamental reasoning** begins by separating what we observed from what we took it to mean. The teacher saw one point on the screen. She suspected the app had saved only one entry. Checking that assumption changed the question. How did two entries become one point?
 
-Visit after dinner and you might find every table occupied by students who share bedrooms at home. They’ve come for two uninterrupted hours of quiet.
+## 2. What counts as a book?
 
-**Fundamental reasoning examines the grounds on which a conclusion rests.** What did we observe? What would have to be true for that observation to justify our conclusion? How could we find out?
+The engineer opens the code that produces Friday’s list. For each child, it counts how many different books they finished that week.
 
-Here, one assumption did most of the work. We took the value of an extra hour of public space to be measurable in books carried out the door.
+He looks at Sam’s entries again. Same book, both days.
 
-## 3. The assumptions we inherit
+The teacher laughs when he calls. “Oh, he loves that one. On Monday he read it to me. On Thursday he read it to the whole class. It’s the first time he’s ever volunteered.”
 
-We rarely get to watch a convention being invented. We arrive when everyone knows how things are done and few remember why.
+Somewhere between the school’s request and the finished app, someone added a word.
 
-A company once required its founder to approve every purchase because a single order could put payroll at risk. Years later, the company operates in twelve cities. A broken fan in a distant office waits a week for a signature.
+The school said, “Count the books each child finishes.”
 
-A team could spend months making approvals faster. Someone could also ask which purchases still require the founder’s judgment.
+The software counts the *different* books each child finishes.
 
-There’s a particular kind of respect in taking an inherited rule seriously enough to discover the circumstances under which it was wise.
+The engineer can now explain exactly why Sam got one point. He’s still curious about how that word got there.
+
+## 3. How a bug fix became school policy
+
+An old bug report gives him the answer. In the first version of the app, a teacher could tap Save, wait a few seconds on a poor connection and tap again. Sometimes a child earned two points for one reading.
+
+The team fixed it by counting each book only once per child per week. The extra points disappeared. So did the credit for reading a book twice.
+
+It’s worth pausing over how similar those two situations look in a database. Same child, same book, two entries. What would the app need to know to tell them apart?
+
+The team could give each new entry a unique ID as soon as the teacher opens the form. If she taps Save twice, both requests carry the same ID. The server can use it to save the entry just once. On Thursday, she opens a fresh form and the app gives it a new ID.
+
+Now the school can decide whether to reward rereading without worrying about what happens when the Wi-Fi drops.
 
 ## 4. Reasoning from first principles
 
-To reason from first principles, set aside the familiar solution and work forward from what you have good reason to accept.
+The team found a way forward by asking a surprisingly simple question. *Which thing needs to happen only once?* Saving a record, certainly. Reading a book? That’s up to Sam.
 
-Suppose a clinic asks how to fit more chairs into its waiting room. Patients are standing in the corridor.
+A clinic faces a similar puzzle. Patients are standing in the corridor, and the staff want to know how many more chairs they can fit into the waiting room.
 
-What does a chair accomplish here? It gives a patient somewhere to rest. The arrangement also keeps everyone within earshot of the nurse.
+What does a chair do for a patient? It gives them somewhere to rest. And why does it have to be in that room? So they can hear the nurse call their name.
 
-Those needs can be met separately. Some patients might prefer to wait in a shaded courtyard with a pager. Others need observation or a seat indoors. The clinic may still need chairs, but it now knows what to investigate before placing the order.
+Once we separate those needs, we have a few more choices. Some patients might prefer to sit in a shaded courtyard with a pager. Others need a seat indoors where a nurse can keep an eye on them.
 
-## 5. Where innovation begins
+This is what it means to **reason from first principles**. Set the familiar solution aside for a moment. Work out what has to be true for people to get what they need, then build from there.
+
+## 5. Who gets the hour back?
 
 <Figure image={waiting} alt="An orange clock occupies the middle seat in a clinic waiting room." />
 
-Ask how to move the queue faster and you’ll look for ways to shorten each appointment. Ask how much of a patient’s day the queue consumes and a different opportunity appears.
+Suppose the clinic hires a team to build a scheduling system. On their first visit, the engineers meet a patient who arrived at eight for a ten-minute appointment and saw the doctor just before noon.
 
-Someone who’s told to “come in the morning” may lose a day’s wages for a ten-minute visit. A reliable half-hour arrival window could let them work most of a shift.
+“Why did you come so early?”
 
-The clinician sees the same number of patients. The gain may never appear in the clinic’s accounts.
+“They told me to come in the morning.”
 
-For anyone building a product, there’s a useful question here.
+A reliable half-hour arrival window could let that patient work most of a shift. The doctor might still see exactly the same number of people in a day.
+
+Would the team ever know they’d helped?
+
+If their dashboard shows only the number of appointments completed each day, the line stays flat. The team could also measure the time from arrival to consultation. To find out whether the patient got paid for the morning, they’d have to ask.
 
 **When we say we’ve saved an hour, who gets it back?**
 
-## 6. The intelligence behind complex systems
+## 6. What the children learned
 
-At Cogniverse, we talk about *clarity for complex machines*. One place to look for that clarity is in the human judgments a machine repeats.
+Back at the school, the dashboard brings good news. By the end of term, the children are finishing twice as many books as they did before the app arrived.
 
-Return to the reading app. After a term, children finish twice as many books. The school celebrates. Then the librarian mentions a question she’s started hearing every morning.
+Then the librarian mentions a question she’s started hearing every morning.
 
 “Which shelf has the shortest books?”
 
 <Figure image={shortestBook} alt="A hand picks out the thinnest book on the shelf." />
 
-The children have understood the rules perfectly. Their choices now produce the figures adults use to judge whether those rules work.
+The children have understood the rules perfectly. By Friday, a child who reads five short books can be four points ahead of a classmate who spent the week finishing a long one.
 
-An engineer suggests awarding points for pages. A teacher wonders what happens to illustrated books. The librarian has a question of her own.
+At the clinic, the choice of what to measure could hide a real improvement. At school, putting the numbers on a leaderboard changes which books children take off the shelf. The school then uses those very numbers to judge whether the leaderboard works.
 
-When did we decide the children needed to compete?
+An engineer suggests awarding points for pages. A teacher wonders what that would mean for illustrated books.
 
-## 7. Thinking independently in the age of AI
+The librarian has a question of her own.
 
-Give an AI assistant the reading figures and ask why the program succeeded. It can explain how rewards sustain motivation. Ask why the program failed and it can explain how competition displaced curiosity.
+“When did we decide the children needed to compete?”
 
-Both accounts sound plausible. The figures alone leave us unable to choose between them.
+## 7. A better question for AI
 
-A better question for the assistant is what we might expect to observe if each explanation were true. Would children keep borrowing books after the prizes ended? Would their choices change? What could we learn from readers who stopped participating?
+Give an AI assistant the school’s figures and ask why the reading program succeeded. It might explain how a little recognition gave reluctant readers the confidence to pick up a book.
+
+Ask why the program failed and it might explain how the race for points crowded out curiosity.
+
+Both things could be happening in the same classroom. The total on Friday’s list can’t tell us which children we’ve helped or which ones we’ve lost.
+
+We could give the assistant a more useful job.
+
+*What could we look for that would help us tell those stories apart?*
+
+It might suggest looking at what children borrow over the holidays, when there are no points to earn. It might remind us to speak to the children who stopped logging books. Some may have given up on the competition and kept right on reading.
 
 Then someone has to go to the library.
 
-Imagine an education that gives children as much practice investigating answers as producing them. A student could bring two convincing explanations to class and spend the week looking for one observation that helps distinguish between them.
+We could start with the girl who spent a week on one page. Perhaps she’s learning the passage by heart so she can recite it to her little brother. Perhaps she’s stuck on a word and feels too embarrassed to ask for help.
 
-We could start with the girl who spent a week on a single page.
+Either way, Friday’s list gives her a zero.
 
-Perhaps she’s learning the passage by heart so she can recite it to her little brother. Perhaps she’s stuck on a word and feels too embarrassed to ask for help.
+Before we change the scoring rules again, we could pull up a chair beside her.
 
-Either way, Friday’s list would show the same score.
-
-What she needs from us depends on which answer we hear.
+“Will you show me the page?”
