@@ -44,7 +44,7 @@ export function ArticleList({ posts, sections }: { posts: Post[]; sections: Sect
       </div>
       <p role="status" className="sr-only">{everything ? '' : `${shown.length} ${shown.length === 1 ? 'article' : 'articles'} found`}</p>
       {shown.length ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((post, i) => <Card key={post.slug} post={post} big={i === 0} />)}
         </div>
       ) : (
