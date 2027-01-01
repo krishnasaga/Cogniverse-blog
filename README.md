@@ -55,6 +55,9 @@ For an animated GIF, also pass `still={…}` with a single frame of it. Readers 
 
 To highlight a key line, wrap it in `<mark>…</mark>`. If it is a whole paragraph, use `<p><mark>…</mark></p>`.
 
+To offer a PDF in exchange for a company email, put `<CaseStudyForm study="access-management" pages={7} />` in the post.
+The PDFs are not in this repository, because it is public. They are in the `cogniverse-case-studies` project on Netlify, and so are the details people submit, under Forms.
+
 To use a new React component in posts, add it to `mdx-components.tsx`.
 
 ## Still to do
