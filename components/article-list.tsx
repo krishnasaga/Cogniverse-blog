@@ -24,7 +24,7 @@ export function ArticleList({ posts, sections }: { posts: Post[]; sections: Sect
   const everything = !section && !words;
   const tabs = [{ name: 'All', href: '/' }, ...sections.map((s) => ({ name: s.name, href: `/${s.path}/` }))];
   const shown = posts.filter((p) =>
-    everything ? !p.featured : (!section || p.category === section.name) && `${p.title} ${p.description}`.toLowerCase().includes(words));
+    everything ? !p.featured : (!section || p.category === section.name) && `${p.title} ${p.tagline ?? ''} ${p.description}`.toLowerCase().includes(words));
 
   // The minimum height keeps a short list from shortening the page, which would move the filters on the screen
   return (
@@ -61,6 +61,7 @@ function Card({ post, big }: { post: Post; big: boolean }) {
       <div className="flex flex-1 flex-col gap-6 p-6">
         <div className="min-w-0 flex-1">
           <h3 className={`text-balance tracking-[-0.01em] ${big ? 'text-[28px] leading-[1.1] sm:text-[36px]' : 'text-[24px] leading-[1.15]'}`}>{post.title}</h3>
+          {post.tagline && <p className={`mt-2 font-serif leading-[1.3] text-balance ${big ? 'text-[21px]' : 'text-[18px]'}`}>{post.tagline}</p>}
           <p className="mt-2.5 text-[16px] leading-normal text-muted">{post.description}</p>
           <Author name={post.author} className="mt-3" />
         </div>
