@@ -26,8 +26,9 @@ export function ArticleList({ posts, sections }: { posts: Post[]; sections: Sect
   const shown = posts.filter((p) =>
     everything ? !p.featured : (!section || p.category === section.name) && `${p.title} ${p.description}`.toLowerCase().includes(words));
 
+  // The minimum height keeps a short list from shortening the page, which would move the filters on the screen
   return (
-    <section id="latest" className="mt-22">
+    <section id="latest" className="mt-22 min-h-[calc(100vh-320px)]">
       <h2 className="text-[42px] leading-[1.1] tracking-[-0.02em]">{section?.name ?? 'Latest articles'}</h2>
       <div className="mt-6 mb-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3.5">
         <nav aria-label="Filter by section" className="flex flex-wrap gap-2">
@@ -44,7 +45,7 @@ export function ArticleList({ posts, sections }: { posts: Post[]; sections: Sect
       <p role="status" className="sr-only">{everything ? '' : `${shown.length} ${shown.length === 1 ? 'article' : 'articles'} found`}</p>
       {shown.length ? (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-          {shown.map((post, i) => <Card key={post.slug} post={post} big={everything && i === 0} />)}
+          {shown.map((post, i) => <Card key={post.slug} post={post} big={i === 0} />)}
         </div>
       ) : (
         <p className="rounded-[14px] border border-line px-6 py-10 text-muted">No articles match. Try another word or section.</p>
