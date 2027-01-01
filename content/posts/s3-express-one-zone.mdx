@@ -134,6 +134,16 @@ Poor fits:
 - Images and downloads for a public website. Directory buckets always block public access.
 - Large files that you read from start to finish.
 
+### One use case, from start to finish
+
+Say you’re training a model to recognise cats, using a million small photos. Training goes through all of them again and again, and expensive servers can sit idle while they wait for the next batch.
+
+<TrainingLoop />
+
+This job fits Express for three reasons. The photos are small and read many times, so the speed adds up. The bucket and the servers can share a zone. And if that zone is lost, you can copy the photos in again, because the originals never left S3 Standard.
+
+Save the finished model in S3 Standard too. It’s the one thing here that would be slow and costly to recreate.
+
 <Callout>
 Express is designed for eleven nines of durability, but only against failures inside its zone, such as a broken disk or rack. If the zone is destroyed, [the data may be lost](https://aws.amazon.com/blogs/aws/new-amazon-s3-express-one-zone-high-performance-storage-class/). Plan as if you might have to refill the bucket from scratch.
 </Callout>
