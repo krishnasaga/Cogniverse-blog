@@ -43,6 +43,7 @@ export function Signal({ className }: { className?: string }) {
     let last = 0;
     let time = START;
     const draw = (now: number) => {
+      if (!line.current) return; // the page can change just before a frame is drawn
       time += last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       const clear = clarity(time);

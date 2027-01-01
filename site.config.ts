@@ -10,7 +10,7 @@ export const site = {
   /**
    * The blog's sections, in the order readers see them. Every post belongs to one, and that sets the colour in its drawing.
    * The colours are in app/globals.css.
-   * `path` is the section's address, and the start of the address of each of its posts. `intro` is for its page and for search results.
+   * `path` is the section's address, and the start of the address of each of its posts. `intro` describes the section in search results.
    */
   categories: [
     { name: 'Engineering', path: 'engineering', theme: 'technical', intro: 'How databases, storage and the cloud behave, and what to do about it.' },
