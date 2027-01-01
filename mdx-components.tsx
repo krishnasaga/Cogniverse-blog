@@ -10,11 +10,12 @@ import { ScanSpectrum } from '@/components/scan-spectrum';
 import { BucketDiagram, FreeSpaceDiagram, PartitionDiagram, StoragePolicyDiagram } from '@/components/storage-diagrams';
 import { StrangeAttractor } from '@/components/strange-attractor';
 import { TieringDiagram } from '@/components/tiering-diagram';
+import { TrainingLoop } from '@/components/training-diagram';
 
 /** Components that every post can use without importing them. */
 const components: MDXComponents = {
   PrivatePageLoop, LeakChecker,
-  ChainedReadsDiagram, OneObjectLoop, ExpressPlacementDiagram, SessionDiagram, ExpressCostDiagram,
+  ChainedReadsDiagram, OneObjectLoop, ExpressPlacementDiagram, SessionDiagram, ExpressCostDiagram, TrainingLoop,
   RowsAndColumnsLoop, SharedCountLoop,
   ExpiryLoop, LinkLifeDiagram,
   OneInsertLoop,
